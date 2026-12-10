@@ -111,6 +111,10 @@ lemma IsIso.trans {n : ℕ} {T₁ T₂ T₃ : Tournament n} (h₁ : IsIso T₁ T
 def IsEmb {k n : ℕ} (H : Tournament k) (T : Tournament n) (f : Fin k → Fin n) : Prop :=
   Function.Injective f ∧ ∀ i j : Fin k, H.adj i j = T.adj (f i) (f j)
 
+noncomputable instance instDecidableIsEmb {k n : ℕ} (H : Tournament k) (T : Tournament n)
+    (f : Fin k → Fin n) : Decidable (H.IsEmb T f) :=
+  Classical.propDecidable _
+
 /-- A `k`-element subset `S ⊆ Fin n` induces a copy of `H` in `T`. -/
 def Induces {k n : ℕ} (T : Tournament n) (H : Tournament k) (S : Finset (Fin n)) : Prop :=
   ∃ f : Fin k → Fin n, IsEmb H T f ∧ Finset.image f Finset.univ = S
@@ -353,14 +357,20 @@ theorem T6P7_prime :
     have h5 : b 5 < 2 := by dsimp [b]; split_ifs <;> omega
     have hex : (((b 0 + 2 * b 1 + 4 * b 2 + 8 * b 3 + 16 * b 4 + 32 * b 5) >>> i.val) &&& 1) = b i := by
       rw [Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
-      fin_cases i <;> dsimp only <;> omega
+      match i with
+      | ⟨0, _⟩ => change ((b 0 + 2 * b 1 + 4 * b 2 + 8 * b 3 + 16 * b 4 + 32 * b 5) / 1) % 2 = b 0; omega
+      | ⟨1, _⟩ => change ((b 0 + 2 * b 1 + 4 * b 2 + 8 * b 3 + 16 * b 4 + 32 * b 5) / 2) % 2 = b 1; omega
+      | ⟨2, _⟩ => change ((b 0 + 2 * b 1 + 4 * b 2 + 8 * b 3 + 16 * b 4 + 32 * b 5) / 4) % 2 = b 2; omega
+      | ⟨3, _⟩ => change ((b 0 + 2 * b 1 + 4 * b 2 + 8 * b 3 + 16 * b 4 + 32 * b 5) / 8) % 2 = b 3; omega
+      | ⟨4, _⟩ => change ((b 0 + 2 * b 1 + 4 * b 2 + 8 * b 3 + 16 * b 4 + 32 * b 5) / 16) % 2 = b 4; omega
+      | ⟨5, _⟩ => change ((b 0 + 2 * b 1 + 4 * b 2 + 8 * b 3 + 16 * b 4 + 32 * b 5) / 32) % 2 = b 5; omega
     rw [hex]
     dsimp [b]; by_cases hi : i ∈ M <;> simp [hi]
   have hcard : popcount6 m = M.card := by
     have hsum : M.card = ∑ i : Fin 6, b i := by
       dsimp [b]
       rw [← Finset.sum_filter]
-      simp [Finset.filter_mem_eq_inter]
+      simp
     rw [hsum, Fin.sum_univ_six]
     have h0 : b 0 < 2 := by dsimp [b]; split_ifs <;> omega
     have h1 : b 1 < 2 := by dsimp [b]; split_ifs <;> omega
@@ -453,18 +463,29 @@ theorem aut_T6P7_classify :
   intro e he
   have hchk := checkAutT6_ok
   unfold checkAutT6 at hchk
-  simp only [List.all_eq_true, List.mem_finRange, true_implies] at hchk
-  have hspec := hchk (e 0) (e 1) (e 2) (e 3) (e 4) (e 5)
   have hne : ∀ a b : Fin 6, a ≠ b → (e a == e b) = false := fun a b hab => by
     simp [e.injective.ne hab]
   have hadj : ∀ a b : Fin 6, (T6P7.adj a b != T6P7.adj (e a) (e b)) = false := fun a b => by
     simp [he a b]
-  simp only [hne 1 0 (by decide), hne 2 0 (by decide), hne 2 1 (by decide),
-    hne 3 0 (by decide), hne 3 1 (by decide), hne 3 2 (by decide),
-    hne 4 0 (by decide), hne 4 1 (by decide), hne 4 2 (by decide), hne 4 3 (by decide),
-    hne 5 0 (by decide), hne 5 1 (by decide), hne 5 2 (by decide), hne 5 3 (by decide), hne 5 4 (by decide),
-    hadj 0 1, hadj 0 2, hadj 1 2, hadj 0 3, hadj 1 3, hadj 2 3,
-    hadj 0 4, hadj 1 4, hadj 2 4, hadj 3 4, hadj 0 5, hadj 1 5, hadj 2 5, hadj 3 5, hadj 4 5,
+  simp only [List.all_eq_true, List.mem_finRange, true_implies] at hchk
+  have h1 := hchk (e 0) (e 1)
+  simp only [hne 1 0 (by decide), hadj 0 1, Bool.or_self, Bool.false_eq_true, ↓reduceIte,
+    List.all_eq_true, List.mem_finRange, true_implies] at h1
+  have h2 := h1 (e 2)
+  simp only [hne 2 0 (by decide), hne 2 1 (by decide), hadj 0 2, hadj 1 2,
+    Bool.or_self, Bool.false_eq_true, ↓reduceIte,
+    List.all_eq_true, List.mem_finRange, true_implies] at h2
+  have h3 := h2 (e 3)
+  simp only [hne 3 0 (by decide), hne 3 1 (by decide), hne 3 2 (by decide),
+    hadj 0 3, hadj 1 3, hadj 2 3, Bool.or_self, Bool.false_eq_true, ↓reduceIte,
+    List.all_eq_true, List.mem_finRange, true_implies] at h3
+  have h4 := h3 (e 4)
+  simp only [hne 4 0 (by decide), hne 4 1 (by decide), hne 4 2 (by decide), hne 4 3 (by decide),
+    hadj 0 4, hadj 1 4, hadj 2 4, hadj 3 4, Bool.or_self, Bool.false_eq_true, ↓reduceIte,
+    List.all_eq_true, List.mem_finRange, true_implies] at h4
+  have hspec := h4 (e 5)
+  simp only [hne 5 0 (by decide), hne 5 1 (by decide), hne 5 2 (by decide), hne 5 3 (by decide),
+    hne 5 4 (by decide), hadj 0 5, hadj 1 5, hadj 2 5, hadj 3 5, hadj 4 5,
     Bool.or_self, Bool.false_eq_true, ↓reduceIte,
     List.any_eq_true, List.mem_finRange, true_and, List.all_eq_true, true_implies, beq_iff_eq] at hspec
   rcases hspec with ⟨k, hk⟩
@@ -667,7 +688,7 @@ theorem induces_T11_of_induces_T6P7_erase {n : ℕ} (T : Tournament n) {S : Fins
   rcases Finset.mem_image.mp hv with ⟨w, _, rfl⟩
   rcases T6P7_delete_induces_T11 w with ⟨g, ⟨hg_inj, hg_adj⟩, hg_img⟩
   refine ⟨f ∘ g, ⟨hf_inj.comp hg_inj, fun a b => ?_⟩, ?_⟩
-  · rw [hg_adj a b, hf_adj]
+  · rw [hg_adj a b, hf_adj]; rfl
   · rw [Finset.image_comp, hg_img, ← hf_img, Finset.image_erase hf_inj]
 
 /-- If `countT6 T > 0`, then `countT11 T > 0` (every `T₆(P₇)` contains a `T₁₁`). -/

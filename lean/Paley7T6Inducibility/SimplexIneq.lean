@@ -34,7 +34,7 @@ private lemma sq_51 (x y : ℚ) (hx : 0 ≤ x) (hy : 0 ≤ y) :
       x * y * (x ^ 2 + x * y + y ^ 2) * (x - y) ^ 2 by ring]
   positivity
 
-private lemma sq_42_411 (x y z : ℚ) (hx : 0 ≤ x) :
+private lemma sq_42_411 (x y z : ℚ) (_hx : 0 ≤ x) :
     0 ≤ x ^ 4 * y ^ 2 + x ^ 4 * z ^ 2 - 2 * (x ^ 4 * y * z) := by
   rw [show x ^ 4 * y ^ 2 + x ^ 4 * z ^ 2 - 2 * (x ^ 4 * y * z) = x ^ 4 * (y - z) ^ 2 by ring]
   positivity
@@ -322,248 +322,180 @@ private def sixVarRHS (a b c d e f : ℚ) : ℚ :=
   75 * s411 a b c d e f + 150 * s321 a b c d e f + 225 * s222 a b c d e f +
   400 * s3111 a b c d e f + 600 * s2211 a b c d e f + 1800 * s21111 a b c d e f
 
+private lemma step1_51_42 (a b c d e f : ℚ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    0 ≤ s51 a b c d e f - s42 a b c d e f := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg
+        (add_nonneg (add_nonneg (sq_51 a b ha hb) (sq_51 a c ha hc))
+                    (add_nonneg (sq_51 a d ha hd) (sq_51 a e ha he)))
+        (add_nonneg (add_nonneg (sq_51 a f ha hf) (sq_51 b c hb hc))
+                    (add_nonneg (sq_51 b d hb hd) (sq_51 b e hb he))))
+      (add_nonneg
+        (add_nonneg (add_nonneg (sq_51 b f hb hf) (sq_51 c d hc hd))
+                    (add_nonneg (sq_51 c e hc he) (sq_51 c f hc hf)))
+        (add_nonneg (add_nonneg (sq_51 d e hd he) (sq_51 d f hd hf))
+                    (sq_51 e f he hf)))
+  convert hsum using 1
+  dsimp only [s51, s42]; ring
+
+private lemma step2_42_411 (a b c d e f : ℚ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    0 ≤ 2 * s42 a b c d e f - s411 a b c d e f := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg (add_nonneg (grp_42_411 a b c d e f ha) (grp_42_411 b a c d e f hb))
+                  (add_nonneg (grp_42_411 c a b d e f hc) (grp_42_411 d a b c e f hd)))
+      (add_nonneg (grp_42_411 e a b c d f he) (grp_42_411 f a b c d e hf))
+  have h2 : 0 ≤ 2 * (2 * s42 a b c d e f - s411 a b c d e f) := by
+    convert hsum using 1
+    dsimp only [s42, s411]; ring
+  linarith
+
+private lemma step3_33_321 (a b c d e f : ℚ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    0 ≤ 8 * s33 a b c d e f - s321 a b c d e f := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg (add_nonneg (grp_33_321 a b c d e f ha hb hc hd he hf)
+                              (grp_33_321 b a c d e f hb ha hc hd he hf))
+                  (add_nonneg (grp_33_321 c a b d e f hc ha hb hd he hf)
+                              (grp_33_321 d a b c e f hd ha hb hc he hf)))
+      (add_nonneg (grp_33_321 e a b c d f he ha hb hc hd hf)
+                  (grp_33_321 f a b c d e hf ha hb hc hd he))
+  convert hsum using 1
+  dsimp only [s33, s321]; ring
+
+private lemma step4_411_321 (a b c d e f : ℚ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    0 ≤ 2 * s411 a b c d e f - s321 a b c d e f := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg (add_nonneg (grp_411_321 a b c d e f ha hb hc hd he hf)
+                              (grp_411_321 b a c d e f hb ha hc hd he hf))
+                  (add_nonneg (grp_411_321 c a b d e f hc ha hb hd he hf)
+                              (grp_411_321 d a b c e f hd ha hb hc he hf)))
+      (add_nonneg (grp_411_321 e a b c d f he ha hb hc hd hf)
+                  (grp_411_321 f a b c d e hf ha hb hc hd he))
+  convert hsum using 1
+  dsimp only [s411, s321]; ring
+
+private lemma step5_321_3111 (a b c d e f : ℚ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    0 ≤ s321 a b c d e f - 2 * s3111 a b c d e f := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg (add_nonneg (grp_321_3111 a b c d e f ha hb hc hd he hf)
+                              (grp_321_3111 b a c d e f hb ha hc hd he hf))
+                  (add_nonneg (grp_321_3111 c a b d e f hc ha hb hd he hf)
+                              (grp_321_3111 d a b c e f hd ha hb hc he hf)))
+      (add_nonneg (grp_321_3111 e a b c d f he ha hb hc hd hf)
+                  (grp_321_3111 f a b c d e hf ha hb hc hd he))
+  convert hsum using 1
+  dsimp only [s321, s3111]; ring
+
+private lemma step6_222_2211 (a b c d e f : ℚ) :
+    0 ≤ 9 * s222 a b c d e f - 2 * s2211 a b c d e f := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg
+        (add_nonneg (add_nonneg (grp_222_2211 a b c d e f) (grp_222_2211 a c b d e f))
+                    (add_nonneg (grp_222_2211 a d b c e f) (grp_222_2211 a e b c d f)))
+        (add_nonneg (add_nonneg (grp_222_2211 a f b c d e) (grp_222_2211 b c a d e f))
+                    (add_nonneg (grp_222_2211 b d a c e f) (grp_222_2211 b e a c d f))))
+      (add_nonneg
+        (add_nonneg (add_nonneg (grp_222_2211 b f a c d e) (grp_222_2211 c d a b e f))
+                    (add_nonneg (grp_222_2211 c e a b d f) (grp_222_2211 c f a b d e)))
+        (add_nonneg (add_nonneg (grp_222_2211 d e a b c f) (grp_222_2211 d f a b c e))
+                    (grp_222_2211 e f a b c d)))
+  convert hsum using 1
+  dsimp only [s222, s2211]; ring
+
+private lemma step7_3111_2211 (a b c d e f : ℚ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    0 ≤ 3 * s3111 a b c d e f - 2 * s2211 a b c d e f := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg
+        (add_nonneg (add_nonneg (grp_3111_2211 a b c d e f ha hb hc hd he hf)
+                                (grp_3111_2211 a c b d e f ha hc hb hd he hf))
+                    (add_nonneg (grp_3111_2211 a d b c e f ha hd hb hc he hf)
+                                (grp_3111_2211 a e b c d f ha he hb hc hd hf)))
+        (add_nonneg (add_nonneg (grp_3111_2211 a f b c d e ha hf hb hc hd he)
+                                (grp_3111_2211 b c a d e f hb hc ha hd he hf))
+                    (add_nonneg (grp_3111_2211 b d a c e f hb hd ha hc he hf)
+                                (grp_3111_2211 b e a c d f hb he ha hc hd hf))))
+      (add_nonneg
+        (add_nonneg (add_nonneg (grp_3111_2211 b f a c d e hb hf ha hc hd he)
+                                (grp_3111_2211 c d a b e f hc hd ha hb he hf))
+                    (add_nonneg (grp_3111_2211 c e a b d f hc he ha hb hd hf)
+                                (grp_3111_2211 c f a b d e hc hf ha hb hd he)))
+        (add_nonneg (add_nonneg (grp_3111_2211 d e a b c f hd he ha hb hc hf)
+                                (grp_3111_2211 d f a b c e hd hf ha hb hc he))
+                    (grp_3111_2211 e f a b c d he hf ha hb hc hd)))
+  convert hsum using 1
+  dsimp only [s3111, s2211]; ring
+
+private lemma step8_2211_21111 (a b c d e f : ℚ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    0 ≤ s2211 a b c d e f - 3 * s21111 a b c d e f := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg (add_nonneg (grp_2211_21111 a b c d e f hb hc hd he hf)
+                              (grp_2211_21111 b a c d e f ha hc hd he hf))
+                  (add_nonneg (grp_2211_21111 c a b d e f ha hb hd he hf)
+                              (grp_2211_21111 d a b c e f ha hb hc he hf)))
+      (add_nonneg (grp_2211_21111 e a b c d f ha hb hc hd hf)
+                  (grp_2211_21111 f a b c d e ha hb hc hd he))
+  have h2 : 0 ≤ 2 * (s2211 a b c d e f - 3 * s21111 a b c d e f) := by
+    convert hsum using 1
+    dsimp only [s2211, s21111]; ring
+  linarith
+
+private lemma step9_21111_111111 (a b c d e f : ℚ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    0 ≤ s21111 a b c d e f - 30 * (a * b * c * d * e * f) := by
+  have hsum :=
+    add_nonneg
+      (add_nonneg
+        (add_nonneg (add_nonneg (sq_21111_111111 a b c d e f hc hd he hf)
+                                (sq_21111_111111 a c b d e f hb hd he hf))
+                    (add_nonneg (sq_21111_111111 a d b c e f hb hc he hf)
+                                (sq_21111_111111 a e b c d f hb hc hd hf)))
+        (add_nonneg (add_nonneg (sq_21111_111111 a f b c d e hb hc hd he)
+                                (sq_21111_111111 b c a d e f ha hd he hf))
+                    (add_nonneg (sq_21111_111111 b d a c e f ha hc he hf)
+                                (sq_21111_111111 b e a c d f ha hc hd hf))))
+      (add_nonneg
+        (add_nonneg (add_nonneg (sq_21111_111111 b f a c d e ha hc hd he)
+                                (sq_21111_111111 c d a b e f ha hb he hf))
+                    (add_nonneg (sq_21111_111111 c e a b d f ha hb hd hf)
+                                (sq_21111_111111 c f a b d e ha hb hd he)))
+        (add_nonneg (add_nonneg (sq_21111_111111 d e a b c f ha hb hc hf)
+                                (sq_21111_111111 d f a b c e ha hb hc he))
+                    (sq_21111_111111 e f a b c d ha hb hc hd)))
+  convert hsum using 1
+  dsimp only [s21111]; ring
+
 /-- Exact 6-variable Muirhead inequality:
 `sixVarRHS a b c d e f ≥ 160860 * a * b * c * d * e * f` for all `a, b, c, d, e, f ≥ 0`. -/
 private lemma six_var_muirhead (a b c d e f : ℚ)
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
     160860 * (a * b * c * d * e * f) ≤ sixVarRHS a b c d e f := by
-  have h1 : 0 ≤ s51 a b c d e f - s42 a b c d e f := by
-    have h0 : 0 ≤
-      ((a^5*b + a*b^5) - (a^4*b^2 + a^2*b^4)) +
-      ((a^5*c + a*c^5) - (a^4*c^2 + a^2*c^4)) +
-      ((a^5*d + a*d^5) - (a^4*d^2 + a^2*d^4)) +
-      ((a^5*e + a*e^5) - (a^4*e^2 + a^2*e^4)) +
-      ((a^5*f + a*f^5) - (a^4*f^2 + a^2*f^4)) +
-      ((b^5*c + b*c^5) - (b^4*c^2 + b^2*c^4)) +
-      ((b^5*d + b*d^5) - (b^4*d^2 + b^2*d^4)) +
-      ((b^5*e + b*e^5) - (b^4*e^2 + b^2*e^4)) +
-      ((b^5*f + b*f^5) - (b^4*f^2 + b^2*f^4)) +
-      ((c^5*d + c*d^5) - (c^4*d^2 + c^2*d^4)) +
-      ((c^5*e + c*e^5) - (c^4*e^2 + c^2*e^4)) +
-      ((c^5*f + c*f^5) - (c^4*f^2 + c^2*f^4)) +
-      ((d^5*e + d*e^5) - (d^4*e^2 + d^2*e^4)) +
-      ((d^5*f + d*f^5) - (d^4*f^2 + d^2*f^4)) +
-      ((e^5*f + e*f^5) - (e^4*f^2 + e^2*f^4)) := by
-      linarith [sq_51 a b ha hb, sq_51 a c ha hc, sq_51 a d ha hd, sq_51 a e ha he, sq_51 a f ha hf, sq_51 b c hb hc, sq_51 b d hb hd, sq_51 b e hb he, sq_51 b f hb hf, sq_51 c d hc hd, sq_51 c e hc he, sq_51 c f hc hf, sq_51 d e hd he, sq_51 d f hd hf, sq_51 e f he hf]
-    have hid : s51 a b c d e f - s42 a b c d e f =
-      ((a^5*b + a*b^5) - (a^4*b^2 + a^2*b^4)) +
-      ((a^5*c + a*c^5) - (a^4*c^2 + a^2*c^4)) +
-      ((a^5*d + a*d^5) - (a^4*d^2 + a^2*d^4)) +
-      ((a^5*e + a*e^5) - (a^4*e^2 + a^2*e^4)) +
-      ((a^5*f + a*f^5) - (a^4*f^2 + a^2*f^4)) +
-      ((b^5*c + b*c^5) - (b^4*c^2 + b^2*c^4)) +
-      ((b^5*d + b*d^5) - (b^4*d^2 + b^2*d^4)) +
-      ((b^5*e + b*e^5) - (b^4*e^2 + b^2*e^4)) +
-      ((b^5*f + b*f^5) - (b^4*f^2 + b^2*f^4)) +
-      ((c^5*d + c*d^5) - (c^4*d^2 + c^2*d^4)) +
-      ((c^5*e + c*e^5) - (c^4*e^2 + c^2*e^4)) +
-      ((c^5*f + c*f^5) - (c^4*f^2 + c^2*f^4)) +
-      ((d^5*e + d*e^5) - (d^4*e^2 + d^2*e^4)) +
-      ((d^5*f + d*f^5) - (d^4*f^2 + d^2*f^4)) +
-      ((e^5*f + e*f^5) - (e^4*f^2 + e^2*f^4)) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
-  have h2 : 0 ≤ 2 * s42 a b c d e f - s411 a b c d e f := by
-    have h0 : 0 ≤
-      (4 * (a^4 * (b^2 + c^2 + d^2 + e^2 + f^2)) - 2 * (a^4 * (b*c + b*d + b*e + b*f + c*d + c*e + c*f + d*e + d*f + e*f))) +
-      (4 * (b^4 * (a^2 + c^2 + d^2 + e^2 + f^2)) - 2 * (b^4 * (a*c + a*d + a*e + a*f + c*d + c*e + c*f + d*e + d*f + e*f))) +
-      (4 * (c^4 * (a^2 + b^2 + d^2 + e^2 + f^2)) - 2 * (c^4 * (a*b + a*d + a*e + a*f + b*d + b*e + b*f + d*e + d*f + e*f))) +
-      (4 * (d^4 * (a^2 + b^2 + c^2 + e^2 + f^2)) - 2 * (d^4 * (a*b + a*c + a*e + a*f + b*c + b*e + b*f + c*e + c*f + e*f))) +
-      (4 * (e^4 * (a^2 + b^2 + c^2 + d^2 + f^2)) - 2 * (e^4 * (a*b + a*c + a*d + a*f + b*c + b*d + b*f + c*d + c*f + d*f))) +
-      (4 * (f^4 * (a^2 + b^2 + c^2 + d^2 + e^2)) - 2 * (f^4 * (a*b + a*c + a*d + a*e + b*c + b*d + b*e + c*d + c*e + d*e))) := by
-      linarith [grp_42_411 a b c d e f ha, grp_42_411 b a c d e f hb, grp_42_411 c a b d e f hc, grp_42_411 d a b c e f hd, grp_42_411 e a b c d f he, grp_42_411 f a b c d e hf]
-    have hid : 2 * (2 * s42 a b c d e f - s411 a b c d e f) =
-      (4 * (a^4 * (b^2 + c^2 + d^2 + e^2 + f^2)) - 2 * (a^4 * (b*c + b*d + b*e + b*f + c*d + c*e + c*f + d*e + d*f + e*f))) +
-      (4 * (b^4 * (a^2 + c^2 + d^2 + e^2 + f^2)) - 2 * (b^4 * (a*c + a*d + a*e + a*f + c*d + c*e + c*f + d*e + d*f + e*f))) +
-      (4 * (c^4 * (a^2 + b^2 + d^2 + e^2 + f^2)) - 2 * (c^4 * (a*b + a*d + a*e + a*f + b*d + b*e + b*f + d*e + d*f + e*f))) +
-      (4 * (d^4 * (a^2 + b^2 + c^2 + e^2 + f^2)) - 2 * (d^4 * (a*b + a*c + a*e + a*f + b*c + b*e + b*f + c*e + c*f + e*f))) +
-      (4 * (e^4 * (a^2 + b^2 + c^2 + d^2 + f^2)) - 2 * (e^4 * (a*b + a*c + a*d + a*f + b*c + b*d + b*f + c*d + c*f + d*f))) +
-      (4 * (f^4 * (a^2 + b^2 + c^2 + d^2 + e^2)) - 2 * (f^4 * (a*b + a*c + a*d + a*e + b*c + b*d + b*e + c*d + c*e + d*e))) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
-  have h3 : 0 ≤ 8 * s33 a b c d e f - s321 a b c d e f := by
-    have h0 : 0 ≤
-      (4 * (a^3 * (b^3 + c^3 + d^3 + e^3 + f^3)) - a^3 * ((b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2))) +
-      (4 * (b^3 * (a^3 + c^3 + d^3 + e^3 + f^3)) - b^3 * ((a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2))) +
-      (4 * (c^3 * (a^3 + b^3 + d^3 + e^3 + f^3)) - c^3 * ((a^2*b + a*b^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2))) +
-      (4 * (d^3 * (a^3 + b^3 + c^3 + e^3 + f^3)) - d^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (b^2*c + b*c^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (e^2*f + e*f^2))) +
-      (4 * (e^3 * (a^3 + b^3 + c^3 + d^3 + f^3)) - e^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*f + a*f^2) + (b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*f + b*f^2) + (c^2*d + c*d^2) + (c^2*f + c*f^2) + (d^2*f + d*f^2))) +
-      (4 * (f^3 * (a^3 + b^3 + c^3 + d^3 + e^3)) - f^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (d^2*e + d*e^2))) := by
-      linarith [grp_33_321 a b c d e f ha hb hc hd he hf, grp_33_321 b a c d e f hb ha hc hd he hf, grp_33_321 c a b d e f hc ha hb hd he hf, grp_33_321 d a b c e f hd ha hb hc he hf, grp_33_321 e a b c d f he ha hb hc hd hf, grp_33_321 f a b c d e hf ha hb hc hd he]
-    have hid : 8 * s33 a b c d e f - s321 a b c d e f =
-      (4 * (a^3 * (b^3 + c^3 + d^3 + e^3 + f^3)) - a^3 * ((b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2))) +
-      (4 * (b^3 * (a^3 + c^3 + d^3 + e^3 + f^3)) - b^3 * ((a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2))) +
-      (4 * (c^3 * (a^3 + b^3 + d^3 + e^3 + f^3)) - c^3 * ((a^2*b + a*b^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2))) +
-      (4 * (d^3 * (a^3 + b^3 + c^3 + e^3 + f^3)) - d^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (b^2*c + b*c^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (e^2*f + e*f^2))) +
-      (4 * (e^3 * (a^3 + b^3 + c^3 + d^3 + f^3)) - e^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*f + a*f^2) + (b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*f + b*f^2) + (c^2*d + c*d^2) + (c^2*f + c*f^2) + (d^2*f + d*f^2))) +
-      (4 * (f^3 * (a^3 + b^3 + c^3 + d^3 + e^3)) - f^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (d^2*e + d*e^2))) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
-  have h4 : 0 ≤ 2 * s411 a b c d e f - s321 a b c d e f := by
-    have h0 : 0 ≤
-      (a * ((b^4*c + b*c^4) + (b^4*d + b*d^4) + (b^4*e + b*e^4) + (b^4*f + b*f^4) + (c^4*d + c*d^4) + (c^4*e + c*e^4) + (c^4*f + c*f^4) + (d^4*e + d*e^4) + (d^4*f + d*f^4) + (e^4*f + e*f^4)) - a * ((b^3*c^2 + b^2*c^3) + (b^3*d^2 + b^2*d^3) + (b^3*e^2 + b^2*e^3) + (b^3*f^2 + b^2*f^3) + (c^3*d^2 + c^2*d^3) + (c^3*e^2 + c^2*e^3) + (c^3*f^2 + c^2*f^3) + (d^3*e^2 + d^2*e^3) + (d^3*f^2 + d^2*f^3) + (e^3*f^2 + e^2*f^3))) +
-      (b * ((a^4*c + a*c^4) + (a^4*d + a*d^4) + (a^4*e + a*e^4) + (a^4*f + a*f^4) + (c^4*d + c*d^4) + (c^4*e + c*e^4) + (c^4*f + c*f^4) + (d^4*e + d*e^4) + (d^4*f + d*f^4) + (e^4*f + e*f^4)) - b * ((a^3*c^2 + a^2*c^3) + (a^3*d^2 + a^2*d^3) + (a^3*e^2 + a^2*e^3) + (a^3*f^2 + a^2*f^3) + (c^3*d^2 + c^2*d^3) + (c^3*e^2 + c^2*e^3) + (c^3*f^2 + c^2*f^3) + (d^3*e^2 + d^2*e^3) + (d^3*f^2 + d^2*f^3) + (e^3*f^2 + e^2*f^3))) +
-      (c * ((a^4*b + a*b^4) + (a^4*d + a*d^4) + (a^4*e + a*e^4) + (a^4*f + a*f^4) + (b^4*d + b*d^4) + (b^4*e + b*e^4) + (b^4*f + b*f^4) + (d^4*e + d*e^4) + (d^4*f + d*f^4) + (e^4*f + e*f^4)) - c * ((a^3*b^2 + a^2*b^3) + (a^3*d^2 + a^2*d^3) + (a^3*e^2 + a^2*e^3) + (a^3*f^2 + a^2*f^3) + (b^3*d^2 + b^2*d^3) + (b^3*e^2 + b^2*e^3) + (b^3*f^2 + b^2*f^3) + (d^3*e^2 + d^2*e^3) + (d^3*f^2 + d^2*f^3) + (e^3*f^2 + e^2*f^3))) +
-      (d * ((a^4*b + a*b^4) + (a^4*c + a*c^4) + (a^4*e + a*e^4) + (a^4*f + a*f^4) + (b^4*c + b*c^4) + (b^4*e + b*e^4) + (b^4*f + b*f^4) + (c^4*e + c*e^4) + (c^4*f + c*f^4) + (e^4*f + e*f^4)) - d * ((a^3*b^2 + a^2*b^3) + (a^3*c^2 + a^2*c^3) + (a^3*e^2 + a^2*e^3) + (a^3*f^2 + a^2*f^3) + (b^3*c^2 + b^2*c^3) + (b^3*e^2 + b^2*e^3) + (b^3*f^2 + b^2*f^3) + (c^3*e^2 + c^2*e^3) + (c^3*f^2 + c^2*f^3) + (e^3*f^2 + e^2*f^3))) +
-      (e * ((a^4*b + a*b^4) + (a^4*c + a*c^4) + (a^4*d + a*d^4) + (a^4*f + a*f^4) + (b^4*c + b*c^4) + (b^4*d + b*d^4) + (b^4*f + b*f^4) + (c^4*d + c*d^4) + (c^4*f + c*f^4) + (d^4*f + d*f^4)) - e * ((a^3*b^2 + a^2*b^3) + (a^3*c^2 + a^2*c^3) + (a^3*d^2 + a^2*d^3) + (a^3*f^2 + a^2*f^3) + (b^3*c^2 + b^2*c^3) + (b^3*d^2 + b^2*d^3) + (b^3*f^2 + b^2*f^3) + (c^3*d^2 + c^2*d^3) + (c^3*f^2 + c^2*f^3) + (d^3*f^2 + d^2*f^3))) +
-      (f * ((a^4*b + a*b^4) + (a^4*c + a*c^4) + (a^4*d + a*d^4) + (a^4*e + a*e^4) + (b^4*c + b*c^4) + (b^4*d + b*d^4) + (b^4*e + b*e^4) + (c^4*d + c*d^4) + (c^4*e + c*e^4) + (d^4*e + d*e^4)) - f * ((a^3*b^2 + a^2*b^3) + (a^3*c^2 + a^2*c^3) + (a^3*d^2 + a^2*d^3) + (a^3*e^2 + a^2*e^3) + (b^3*c^2 + b^2*c^3) + (b^3*d^2 + b^2*d^3) + (b^3*e^2 + b^2*e^3) + (c^3*d^2 + c^2*d^3) + (c^3*e^2 + c^2*e^3) + (d^3*e^2 + d^2*e^3))) := by
-      linarith [grp_411_321 a b c d e f ha hb hc hd he hf, grp_411_321 b a c d e f hb ha hc hd he hf, grp_411_321 c a b d e f hc ha hb hd he hf, grp_411_321 d a b c e f hd ha hb hc he hf, grp_411_321 e a b c d f he ha hb hc hd hf, grp_411_321 f a b c d e hf ha hb hc hd he]
-    have hid : 2 * s411 a b c d e f - s321 a b c d e f =
-      (a * ((b^4*c + b*c^4) + (b^4*d + b*d^4) + (b^4*e + b*e^4) + (b^4*f + b*f^4) + (c^4*d + c*d^4) + (c^4*e + c*e^4) + (c^4*f + c*f^4) + (d^4*e + d*e^4) + (d^4*f + d*f^4) + (e^4*f + e*f^4)) - a * ((b^3*c^2 + b^2*c^3) + (b^3*d^2 + b^2*d^3) + (b^3*e^2 + b^2*e^3) + (b^3*f^2 + b^2*f^3) + (c^3*d^2 + c^2*d^3) + (c^3*e^2 + c^2*e^3) + (c^3*f^2 + c^2*f^3) + (d^3*e^2 + d^2*e^3) + (d^3*f^2 + d^2*f^3) + (e^3*f^2 + e^2*f^3))) +
-      (b * ((a^4*c + a*c^4) + (a^4*d + a*d^4) + (a^4*e + a*e^4) + (a^4*f + a*f^4) + (c^4*d + c*d^4) + (c^4*e + c*e^4) + (c^4*f + c*f^4) + (d^4*e + d*e^4) + (d^4*f + d*f^4) + (e^4*f + e*f^4)) - b * ((a^3*c^2 + a^2*c^3) + (a^3*d^2 + a^2*d^3) + (a^3*e^2 + a^2*e^3) + (a^3*f^2 + a^2*f^3) + (c^3*d^2 + c^2*d^3) + (c^3*e^2 + c^2*e^3) + (c^3*f^2 + c^2*f^3) + (d^3*e^2 + d^2*e^3) + (d^3*f^2 + d^2*f^3) + (e^3*f^2 + e^2*f^3))) +
-      (c * ((a^4*b + a*b^4) + (a^4*d + a*d^4) + (a^4*e + a*e^4) + (a^4*f + a*f^4) + (b^4*d + b*d^4) + (b^4*e + b*e^4) + (b^4*f + b*f^4) + (d^4*e + d*e^4) + (d^4*f + d*f^4) + (e^4*f + e*f^4)) - c * ((a^3*b^2 + a^2*b^3) + (a^3*d^2 + a^2*d^3) + (a^3*e^2 + a^2*e^3) + (a^3*f^2 + a^2*f^3) + (b^3*d^2 + b^2*d^3) + (b^3*e^2 + b^2*e^3) + (b^3*f^2 + b^2*f^3) + (d^3*e^2 + d^2*e^3) + (d^3*f^2 + d^2*f^3) + (e^3*f^2 + e^2*f^3))) +
-      (d * ((a^4*b + a*b^4) + (a^4*c + a*c^4) + (a^4*e + a*e^4) + (a^4*f + a*f^4) + (b^4*c + b*c^4) + (b^4*e + b*e^4) + (b^4*f + b*f^4) + (c^4*e + c*e^4) + (c^4*f + c*f^4) + (e^4*f + e*f^4)) - d * ((a^3*b^2 + a^2*b^3) + (a^3*c^2 + a^2*c^3) + (a^3*e^2 + a^2*e^3) + (a^3*f^2 + a^2*f^3) + (b^3*c^2 + b^2*c^3) + (b^3*e^2 + b^2*e^3) + (b^3*f^2 + b^2*f^3) + (c^3*e^2 + c^2*e^3) + (c^3*f^2 + c^2*f^3) + (e^3*f^2 + e^2*f^3))) +
-      (e * ((a^4*b + a*b^4) + (a^4*c + a*c^4) + (a^4*d + a*d^4) + (a^4*f + a*f^4) + (b^4*c + b*c^4) + (b^4*d + b*d^4) + (b^4*f + b*f^4) + (c^4*d + c*d^4) + (c^4*f + c*f^4) + (d^4*f + d*f^4)) - e * ((a^3*b^2 + a^2*b^3) + (a^3*c^2 + a^2*c^3) + (a^3*d^2 + a^2*d^3) + (a^3*f^2 + a^2*f^3) + (b^3*c^2 + b^2*c^3) + (b^3*d^2 + b^2*d^3) + (b^3*f^2 + b^2*f^3) + (c^3*d^2 + c^2*d^3) + (c^3*f^2 + c^2*f^3) + (d^3*f^2 + d^2*f^3))) +
-      (f * ((a^4*b + a*b^4) + (a^4*c + a*c^4) + (a^4*d + a*d^4) + (a^4*e + a*e^4) + (b^4*c + b*c^4) + (b^4*d + b*d^4) + (b^4*e + b*e^4) + (c^4*d + c*d^4) + (c^4*e + c*e^4) + (d^4*e + d*e^4)) - f * ((a^3*b^2 + a^2*b^3) + (a^3*c^2 + a^2*c^3) + (a^3*d^2 + a^2*d^3) + (a^3*e^2 + a^2*e^3) + (b^3*c^2 + b^2*c^3) + (b^3*d^2 + b^2*d^3) + (b^3*e^2 + b^2*e^3) + (c^3*d^2 + c^2*d^3) + (c^3*e^2 + c^2*e^3) + (d^3*e^2 + d^2*e^3))) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
-  have h5 : 0 ≤ s321 a b c d e f - 2 * s3111 a b c d e f := by
-    have h0 : 0 ≤
-      (a^3 * ((b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2)) - 2 * (a^3 * (b*c*d + b*c*e + b*c*f + b*d*e + b*d*f + b*e*f + c*d*e + c*d*f + c*e*f + d*e*f))) +
-      (b^3 * ((a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2)) - 2 * (b^3 * (a*c*d + a*c*e + a*c*f + a*d*e + a*d*f + a*e*f + c*d*e + c*d*f + c*e*f + d*e*f))) +
-      (c^3 * ((a^2*b + a*b^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2)) - 2 * (c^3 * (a*b*d + a*b*e + a*b*f + a*d*e + a*d*f + a*e*f + b*d*e + b*d*f + b*e*f + d*e*f))) +
-      (d^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (b^2*c + b*c^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (e^2*f + e*f^2)) - 2 * (d^3 * (a*b*c + a*b*e + a*b*f + a*c*e + a*c*f + a*e*f + b*c*e + b*c*f + b*e*f + c*e*f))) +
-      (e^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*f + a*f^2) + (b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*f + b*f^2) + (c^2*d + c*d^2) + (c^2*f + c*f^2) + (d^2*f + d*f^2)) - 2 * (e^3 * (a*b*c + a*b*d + a*b*f + a*c*d + a*c*f + a*d*f + b*c*d + b*c*f + b*d*f + c*d*f))) +
-      (f^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (d^2*e + d*e^2)) - 2 * (f^3 * (a*b*c + a*b*d + a*b*e + a*c*d + a*c*e + a*d*e + b*c*d + b*c*e + b*d*e + c*d*e))) := by
-      linarith [grp_321_3111 a b c d e f ha hb hc hd he hf, grp_321_3111 b a c d e f hb ha hc hd he hf, grp_321_3111 c a b d e f hc ha hb hd he hf, grp_321_3111 d a b c e f hd ha hb hc he hf, grp_321_3111 e a b c d f he ha hb hc hd hf, grp_321_3111 f a b c d e hf ha hb hc hd he]
-    have hid : s321 a b c d e f - 2 * s3111 a b c d e f =
-      (a^3 * ((b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2)) - 2 * (a^3 * (b*c*d + b*c*e + b*c*f + b*d*e + b*d*f + b*e*f + c*d*e + c*d*f + c*e*f + d*e*f))) +
-      (b^3 * ((a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2)) - 2 * (b^3 * (a*c*d + a*c*e + a*c*f + a*d*e + a*d*f + a*e*f + c*d*e + c*d*f + c*e*f + d*e*f))) +
-      (c^3 * ((a^2*b + a*b^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (d^2*e + d*e^2) + (d^2*f + d*f^2) + (e^2*f + e*f^2)) - 2 * (c^3 * (a*b*d + a*b*e + a*b*f + a*d*e + a*d*f + a*e*f + b*d*e + b*d*f + b*e*f + d*e*f))) +
-      (d^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*e + a*e^2) + (a^2*f + a*f^2) + (b^2*c + b*c^2) + (b^2*e + b*e^2) + (b^2*f + b*f^2) + (c^2*e + c*e^2) + (c^2*f + c*f^2) + (e^2*f + e*f^2)) - 2 * (d^3 * (a*b*c + a*b*e + a*b*f + a*c*e + a*c*f + a*e*f + b*c*e + b*c*f + b*e*f + c*e*f))) +
-      (e^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*f + a*f^2) + (b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*f + b*f^2) + (c^2*d + c*d^2) + (c^2*f + c*f^2) + (d^2*f + d*f^2)) - 2 * (e^3 * (a*b*c + a*b*d + a*b*f + a*c*d + a*c*f + a*d*f + b*c*d + b*c*f + b*d*f + c*d*f))) +
-      (f^3 * ((a^2*b + a*b^2) + (a^2*c + a*c^2) + (a^2*d + a*d^2) + (a^2*e + a*e^2) + (b^2*c + b*c^2) + (b^2*d + b*d^2) + (b^2*e + b*e^2) + (c^2*d + c*d^2) + (c^2*e + c*e^2) + (d^2*e + d*e^2)) - 2 * (f^3 * (a*b*c + a*b*d + a*b*e + a*c*d + a*c*e + a*d*e + b*c*d + b*c*e + b*d*e + c*d*e))) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
-  have h6 : 0 ≤ 9 * s222 a b c d e f - 2 * s2211 a b c d e f := by
-    have h0 : 0 ≤
-      (3 * (a^2 * b^2 * (c^2 + d^2 + e^2 + f^2)) - 2 * (a^2 * b^2 * (c*d + c*e + c*f + d*e + d*f + e*f))) +
-      (3 * (a^2 * c^2 * (b^2 + d^2 + e^2 + f^2)) - 2 * (a^2 * c^2 * (b*d + b*e + b*f + d*e + d*f + e*f))) +
-      (3 * (a^2 * d^2 * (b^2 + c^2 + e^2 + f^2)) - 2 * (a^2 * d^2 * (b*c + b*e + b*f + c*e + c*f + e*f))) +
-      (3 * (a^2 * e^2 * (b^2 + c^2 + d^2 + f^2)) - 2 * (a^2 * e^2 * (b*c + b*d + b*f + c*d + c*f + d*f))) +
-      (3 * (a^2 * f^2 * (b^2 + c^2 + d^2 + e^2)) - 2 * (a^2 * f^2 * (b*c + b*d + b*e + c*d + c*e + d*e))) +
-      (3 * (b^2 * c^2 * (a^2 + d^2 + e^2 + f^2)) - 2 * (b^2 * c^2 * (a*d + a*e + a*f + d*e + d*f + e*f))) +
-      (3 * (b^2 * d^2 * (a^2 + c^2 + e^2 + f^2)) - 2 * (b^2 * d^2 * (a*c + a*e + a*f + c*e + c*f + e*f))) +
-      (3 * (b^2 * e^2 * (a^2 + c^2 + d^2 + f^2)) - 2 * (b^2 * e^2 * (a*c + a*d + a*f + c*d + c*f + d*f))) +
-      (3 * (b^2 * f^2 * (a^2 + c^2 + d^2 + e^2)) - 2 * (b^2 * f^2 * (a*c + a*d + a*e + c*d + c*e + d*e))) +
-      (3 * (c^2 * d^2 * (a^2 + b^2 + e^2 + f^2)) - 2 * (c^2 * d^2 * (a*b + a*e + a*f + b*e + b*f + e*f))) +
-      (3 * (c^2 * e^2 * (a^2 + b^2 + d^2 + f^2)) - 2 * (c^2 * e^2 * (a*b + a*d + a*f + b*d + b*f + d*f))) +
-      (3 * (c^2 * f^2 * (a^2 + b^2 + d^2 + e^2)) - 2 * (c^2 * f^2 * (a*b + a*d + a*e + b*d + b*e + d*e))) +
-      (3 * (d^2 * e^2 * (a^2 + b^2 + c^2 + f^2)) - 2 * (d^2 * e^2 * (a*b + a*c + a*f + b*c + b*f + c*f))) +
-      (3 * (d^2 * f^2 * (a^2 + b^2 + c^2 + e^2)) - 2 * (d^2 * f^2 * (a*b + a*c + a*e + b*c + b*e + c*e))) +
-      (3 * (e^2 * f^2 * (a^2 + b^2 + c^2 + d^2)) - 2 * (e^2 * f^2 * (a*b + a*c + a*d + b*c + b*d + c*d))) := by
-      linarith [grp_222_2211 a b c d e f, grp_222_2211 a c b d e f, grp_222_2211 a d b c e f, grp_222_2211 a e b c d f, grp_222_2211 a f b c d e, grp_222_2211 b c a d e f, grp_222_2211 b d a c e f, grp_222_2211 b e a c d f, grp_222_2211 b f a c d e, grp_222_2211 c d a b e f, grp_222_2211 c e a b d f, grp_222_2211 c f a b d e, grp_222_2211 d e a b c f, grp_222_2211 d f a b c e, grp_222_2211 e f a b c d]
-    have hid : 9 * s222 a b c d e f - 2 * s2211 a b c d e f =
-      (3 * (a^2 * b^2 * (c^2 + d^2 + e^2 + f^2)) - 2 * (a^2 * b^2 * (c*d + c*e + c*f + d*e + d*f + e*f))) +
-      (3 * (a^2 * c^2 * (b^2 + d^2 + e^2 + f^2)) - 2 * (a^2 * c^2 * (b*d + b*e + b*f + d*e + d*f + e*f))) +
-      (3 * (a^2 * d^2 * (b^2 + c^2 + e^2 + f^2)) - 2 * (a^2 * d^2 * (b*c + b*e + b*f + c*e + c*f + e*f))) +
-      (3 * (a^2 * e^2 * (b^2 + c^2 + d^2 + f^2)) - 2 * (a^2 * e^2 * (b*c + b*d + b*f + c*d + c*f + d*f))) +
-      (3 * (a^2 * f^2 * (b^2 + c^2 + d^2 + e^2)) - 2 * (a^2 * f^2 * (b*c + b*d + b*e + c*d + c*e + d*e))) +
-      (3 * (b^2 * c^2 * (a^2 + d^2 + e^2 + f^2)) - 2 * (b^2 * c^2 * (a*d + a*e + a*f + d*e + d*f + e*f))) +
-      (3 * (b^2 * d^2 * (a^2 + c^2 + e^2 + f^2)) - 2 * (b^2 * d^2 * (a*c + a*e + a*f + c*e + c*f + e*f))) +
-      (3 * (b^2 * e^2 * (a^2 + c^2 + d^2 + f^2)) - 2 * (b^2 * e^2 * (a*c + a*d + a*f + c*d + c*f + d*f))) +
-      (3 * (b^2 * f^2 * (a^2 + c^2 + d^2 + e^2)) - 2 * (b^2 * f^2 * (a*c + a*d + a*e + c*d + c*e + d*e))) +
-      (3 * (c^2 * d^2 * (a^2 + b^2 + e^2 + f^2)) - 2 * (c^2 * d^2 * (a*b + a*e + a*f + b*e + b*f + e*f))) +
-      (3 * (c^2 * e^2 * (a^2 + b^2 + d^2 + f^2)) - 2 * (c^2 * e^2 * (a*b + a*d + a*f + b*d + b*f + d*f))) +
-      (3 * (c^2 * f^2 * (a^2 + b^2 + d^2 + e^2)) - 2 * (c^2 * f^2 * (a*b + a*d + a*e + b*d + b*e + d*e))) +
-      (3 * (d^2 * e^2 * (a^2 + b^2 + c^2 + f^2)) - 2 * (d^2 * e^2 * (a*b + a*c + a*f + b*c + b*f + c*f))) +
-      (3 * (d^2 * f^2 * (a^2 + b^2 + c^2 + e^2)) - 2 * (d^2 * f^2 * (a*b + a*c + a*e + b*c + b*e + c*e))) +
-      (3 * (e^2 * f^2 * (a^2 + b^2 + c^2 + d^2)) - 2 * (e^2 * f^2 * (a*b + a*c + a*d + b*c + b*d + c*d))) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
-  have h7 : 0 ≤ 3 * s3111 a b c d e f - 2 * s2211 a b c d e f := by
-    have h0 : 0 ≤
-      ((a^3 * b + a * b^3) * (c*d + c*e + c*f + d*e + d*f + e*f) - 2 * (a^2 * b^2 * (c*d + c*e + c*f + d*e + d*f + e*f))) +
-      ((a^3 * c + a * c^3) * (b*d + b*e + b*f + d*e + d*f + e*f) - 2 * (a^2 * c^2 * (b*d + b*e + b*f + d*e + d*f + e*f))) +
-      ((a^3 * d + a * d^3) * (b*c + b*e + b*f + c*e + c*f + e*f) - 2 * (a^2 * d^2 * (b*c + b*e + b*f + c*e + c*f + e*f))) +
-      ((a^3 * e + a * e^3) * (b*c + b*d + b*f + c*d + c*f + d*f) - 2 * (a^2 * e^2 * (b*c + b*d + b*f + c*d + c*f + d*f))) +
-      ((a^3 * f + a * f^3) * (b*c + b*d + b*e + c*d + c*e + d*e) - 2 * (a^2 * f^2 * (b*c + b*d + b*e + c*d + c*e + d*e))) +
-      ((b^3 * c + b * c^3) * (a*d + a*e + a*f + d*e + d*f + e*f) - 2 * (b^2 * c^2 * (a*d + a*e + a*f + d*e + d*f + e*f))) +
-      ((b^3 * d + b * d^3) * (a*c + a*e + a*f + c*e + c*f + e*f) - 2 * (b^2 * d^2 * (a*c + a*e + a*f + c*e + c*f + e*f))) +
-      ((b^3 * e + b * e^3) * (a*c + a*d + a*f + c*d + c*f + d*f) - 2 * (b^2 * e^2 * (a*c + a*d + a*f + c*d + c*f + d*f))) +
-      ((b^3 * f + b * f^3) * (a*c + a*d + a*e + c*d + c*e + d*e) - 2 * (b^2 * f^2 * (a*c + a*d + a*e + c*d + c*e + d*e))) +
-      ((c^3 * d + c * d^3) * (a*b + a*e + a*f + b*e + b*f + e*f) - 2 * (c^2 * d^2 * (a*b + a*e + a*f + b*e + b*f + e*f))) +
-      ((c^3 * e + c * e^3) * (a*b + a*d + a*f + b*d + b*f + d*f) - 2 * (c^2 * e^2 * (a*b + a*d + a*f + b*d + b*f + d*f))) +
-      ((c^3 * f + c * f^3) * (a*b + a*d + a*e + b*d + b*e + d*e) - 2 * (c^2 * f^2 * (a*b + a*d + a*e + b*d + b*e + d*e))) +
-      ((d^3 * e + d * e^3) * (a*b + a*c + a*f + b*c + b*f + c*f) - 2 * (d^2 * e^2 * (a*b + a*c + a*f + b*c + b*f + c*f))) +
-      ((d^3 * f + d * f^3) * (a*b + a*c + a*e + b*c + b*e + c*e) - 2 * (d^2 * f^2 * (a*b + a*c + a*e + b*c + b*e + c*e))) +
-      ((e^3 * f + e * f^3) * (a*b + a*c + a*d + b*c + b*d + c*d) - 2 * (e^2 * f^2 * (a*b + a*c + a*d + b*c + b*d + c*d))) := by
-      linarith [grp_3111_2211 a b c d e f ha hb hc hd he hf, grp_3111_2211 a c b d e f ha hc hb hd he hf, grp_3111_2211 a d b c e f ha hd hb hc he hf, grp_3111_2211 a e b c d f ha he hb hc hd hf, grp_3111_2211 a f b c d e ha hf hb hc hd he, grp_3111_2211 b c a d e f hb hc ha hd he hf, grp_3111_2211 b d a c e f hb hd ha hc he hf, grp_3111_2211 b e a c d f hb he ha hc hd hf, grp_3111_2211 b f a c d e hb hf ha hc hd he, grp_3111_2211 c d a b e f hc hd ha hb he hf, grp_3111_2211 c e a b d f hc he ha hb hd hf, grp_3111_2211 c f a b d e hc hf ha hb hd he, grp_3111_2211 d e a b c f hd he ha hb hc hf, grp_3111_2211 d f a b c e hd hf ha hb hc he, grp_3111_2211 e f a b c d he hf ha hb hc hd]
-    have hid : 3 * s3111 a b c d e f - 2 * s2211 a b c d e f =
-      ((a^3 * b + a * b^3) * (c*d + c*e + c*f + d*e + d*f + e*f) - 2 * (a^2 * b^2 * (c*d + c*e + c*f + d*e + d*f + e*f))) +
-      ((a^3 * c + a * c^3) * (b*d + b*e + b*f + d*e + d*f + e*f) - 2 * (a^2 * c^2 * (b*d + b*e + b*f + d*e + d*f + e*f))) +
-      ((a^3 * d + a * d^3) * (b*c + b*e + b*f + c*e + c*f + e*f) - 2 * (a^2 * d^2 * (b*c + b*e + b*f + c*e + c*f + e*f))) +
-      ((a^3 * e + a * e^3) * (b*c + b*d + b*f + c*d + c*f + d*f) - 2 * (a^2 * e^2 * (b*c + b*d + b*f + c*d + c*f + d*f))) +
-      ((a^3 * f + a * f^3) * (b*c + b*d + b*e + c*d + c*e + d*e) - 2 * (a^2 * f^2 * (b*c + b*d + b*e + c*d + c*e + d*e))) +
-      ((b^3 * c + b * c^3) * (a*d + a*e + a*f + d*e + d*f + e*f) - 2 * (b^2 * c^2 * (a*d + a*e + a*f + d*e + d*f + e*f))) +
-      ((b^3 * d + b * d^3) * (a*c + a*e + a*f + c*e + c*f + e*f) - 2 * (b^2 * d^2 * (a*c + a*e + a*f + c*e + c*f + e*f))) +
-      ((b^3 * e + b * e^3) * (a*c + a*d + a*f + c*d + c*f + d*f) - 2 * (b^2 * e^2 * (a*c + a*d + a*f + c*d + c*f + d*f))) +
-      ((b^3 * f + b * f^3) * (a*c + a*d + a*e + c*d + c*e + d*e) - 2 * (b^2 * f^2 * (a*c + a*d + a*e + c*d + c*e + d*e))) +
-      ((c^3 * d + c * d^3) * (a*b + a*e + a*f + b*e + b*f + e*f) - 2 * (c^2 * d^2 * (a*b + a*e + a*f + b*e + b*f + e*f))) +
-      ((c^3 * e + c * e^3) * (a*b + a*d + a*f + b*d + b*f + d*f) - 2 * (c^2 * e^2 * (a*b + a*d + a*f + b*d + b*f + d*f))) +
-      ((c^3 * f + c * f^3) * (a*b + a*d + a*e + b*d + b*e + d*e) - 2 * (c^2 * f^2 * (a*b + a*d + a*e + b*d + b*e + d*e))) +
-      ((d^3 * e + d * e^3) * (a*b + a*c + a*f + b*c + b*f + c*f) - 2 * (d^2 * e^2 * (a*b + a*c + a*f + b*c + b*f + c*f))) +
-      ((d^3 * f + d * f^3) * (a*b + a*c + a*e + b*c + b*e + c*e) - 2 * (d^2 * f^2 * (a*b + a*c + a*e + b*c + b*e + c*e))) +
-      ((e^3 * f + e * f^3) * (a*b + a*c + a*d + b*c + b*d + c*d) - 2 * (e^2 * f^2 * (a*b + a*c + a*d + b*c + b*d + c*d))) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
-  have h8 : 0 ≤ s2211 a b c d e f - 3 * s21111 a b c d e f := by
-    have h0 : 0 ≤
-      (a^2 * (b^2*(c*d+c*e+c*f+d*e+d*f+e*f) + c^2*(b*d+b*e+b*f+d*e+d*f+e*f) + d^2*(b*c+b*e+b*f+c*e+c*f+e*f) + e^2*(b*c+b*d+b*f+c*d+c*f+d*f) + f^2*(b*c+b*d+b*e+c*d+c*e+d*e)) - 6 * (a^2 * (b*c*d*e + b*c*d*f + b*c*e*f + b*d*e*f + c*d*e*f))) +
-      (b^2 * (a^2*(c*d+c*e+c*f+d*e+d*f+e*f) + c^2*(a*d+a*e+a*f+d*e+d*f+e*f) + d^2*(a*c+a*e+a*f+c*e+c*f+e*f) + e^2*(a*c+a*d+a*f+c*d+c*f+d*f) + f^2*(a*c+a*d+a*e+c*d+c*e+d*e)) - 6 * (b^2 * (a*c*d*e + a*c*d*f + a*c*e*f + a*d*e*f + c*d*e*f))) +
-      (c^2 * (a^2*(b*d+b*e+b*f+d*e+d*f+e*f) + b^2*(a*d+a*e+a*f+d*e+d*f+e*f) + d^2*(a*b+a*e+a*f+b*e+b*f+e*f) + e^2*(a*b+a*d+a*f+b*d+b*f+d*f) + f^2*(a*b+a*d+a*e+b*d+b*e+d*e)) - 6 * (c^2 * (a*b*d*e + a*b*d*f + a*b*e*f + a*d*e*f + b*d*e*f))) +
-      (d^2 * (a^2*(b*c+b*e+b*f+c*e+c*f+e*f) + b^2*(a*c+a*e+a*f+c*e+c*f+e*f) + c^2*(a*b+a*e+a*f+b*e+b*f+e*f) + e^2*(a*b+a*c+a*f+b*c+b*f+c*f) + f^2*(a*b+a*c+a*e+b*c+b*e+c*e)) - 6 * (d^2 * (a*b*c*e + a*b*c*f + a*b*e*f + a*c*e*f + b*c*e*f))) +
-      (e^2 * (a^2*(b*c+b*d+b*f+c*d+c*f+d*f) + b^2*(a*c+a*d+a*f+c*d+c*f+d*f) + c^2*(a*b+a*d+a*f+b*d+b*f+d*f) + d^2*(a*b+a*c+a*f+b*c+b*f+c*f) + f^2*(a*b+a*c+a*d+b*c+b*d+c*d)) - 6 * (e^2 * (a*b*c*d + a*b*c*f + a*b*d*f + a*c*d*f + b*c*d*f))) +
-      (f^2 * (a^2*(b*c+b*d+b*e+c*d+c*e+d*e) + b^2*(a*c+a*d+a*e+c*d+c*e+d*e) + c^2*(a*b+a*d+a*e+b*d+b*e+d*e) + d^2*(a*b+a*c+a*e+b*c+b*e+c*e) + e^2*(a*b+a*c+a*d+b*c+b*d+c*d)) - 6 * (f^2 * (a*b*c*d + a*b*c*e + a*b*d*e + a*c*d*e + b*c*d*e))) := by
-      linarith [grp_2211_21111 a b c d e f hb hc hd he hf, grp_2211_21111 b a c d e f ha hc hd he hf, grp_2211_21111 c a b d e f ha hb hd he hf, grp_2211_21111 d a b c e f ha hb hc he hf, grp_2211_21111 e a b c d f ha hb hc hd hf, grp_2211_21111 f a b c d e ha hb hc hd he]
-    have hid : 2 * (s2211 a b c d e f - 3 * s21111 a b c d e f) =
-      (a^2 * (b^2*(c*d+c*e+c*f+d*e+d*f+e*f) + c^2*(b*d+b*e+b*f+d*e+d*f+e*f) + d^2*(b*c+b*e+b*f+c*e+c*f+e*f) + e^2*(b*c+b*d+b*f+c*d+c*f+d*f) + f^2*(b*c+b*d+b*e+c*d+c*e+d*e)) - 6 * (a^2 * (b*c*d*e + b*c*d*f + b*c*e*f + b*d*e*f + c*d*e*f))) +
-      (b^2 * (a^2*(c*d+c*e+c*f+d*e+d*f+e*f) + c^2*(a*d+a*e+a*f+d*e+d*f+e*f) + d^2*(a*c+a*e+a*f+c*e+c*f+e*f) + e^2*(a*c+a*d+a*f+c*d+c*f+d*f) + f^2*(a*c+a*d+a*e+c*d+c*e+d*e)) - 6 * (b^2 * (a*c*d*e + a*c*d*f + a*c*e*f + a*d*e*f + c*d*e*f))) +
-      (c^2 * (a^2*(b*d+b*e+b*f+d*e+d*f+e*f) + b^2*(a*d+a*e+a*f+d*e+d*f+e*f) + d^2*(a*b+a*e+a*f+b*e+b*f+e*f) + e^2*(a*b+a*d+a*f+b*d+b*f+d*f) + f^2*(a*b+a*d+a*e+b*d+b*e+d*e)) - 6 * (c^2 * (a*b*d*e + a*b*d*f + a*b*e*f + a*d*e*f + b*d*e*f))) +
-      (d^2 * (a^2*(b*c+b*e+b*f+c*e+c*f+e*f) + b^2*(a*c+a*e+a*f+c*e+c*f+e*f) + c^2*(a*b+a*e+a*f+b*e+b*f+e*f) + e^2*(a*b+a*c+a*f+b*c+b*f+c*f) + f^2*(a*b+a*c+a*e+b*c+b*e+c*e)) - 6 * (d^2 * (a*b*c*e + a*b*c*f + a*b*e*f + a*c*e*f + b*c*e*f))) +
-      (e^2 * (a^2*(b*c+b*d+b*f+c*d+c*f+d*f) + b^2*(a*c+a*d+a*f+c*d+c*f+d*f) + c^2*(a*b+a*d+a*f+b*d+b*f+d*f) + d^2*(a*b+a*c+a*f+b*c+b*f+c*f) + f^2*(a*b+a*c+a*d+b*c+b*d+c*d)) - 6 * (e^2 * (a*b*c*d + a*b*c*f + a*b*d*f + a*c*d*f + b*c*d*f))) +
-      (f^2 * (a^2*(b*c+b*d+b*e+c*d+c*e+d*e) + b^2*(a*c+a*d+a*e+c*d+c*e+d*e) + c^2*(a*b+a*d+a*e+b*d+b*e+d*e) + d^2*(a*b+a*c+a*e+b*c+b*e+c*e) + e^2*(a*b+a*c+a*d+b*c+b*d+c*d)) - 6 * (f^2 * (a*b*c*d + a*b*c*e + a*b*d*e + a*c*d*e + b*c*d*e))) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
-  have h9 : 0 ≤ s21111 a b c d e f - 30 * (a * b * c * d * e * f) := by
-    have h0 : 0 ≤
-      (a^2*c*d*e*f + b^2*c*d*e*f - 2*(a*b*c*d*e*f)) +
-      (a^2*b*d*e*f + c^2*b*d*e*f - 2*(a*c*b*d*e*f)) +
-      (a^2*b*c*e*f + d^2*b*c*e*f - 2*(a*d*b*c*e*f)) +
-      (a^2*b*c*d*f + e^2*b*c*d*f - 2*(a*e*b*c*d*f)) +
-      (a^2*b*c*d*e + f^2*b*c*d*e - 2*(a*f*b*c*d*e)) +
-      (b^2*a*d*e*f + c^2*a*d*e*f - 2*(b*c*a*d*e*f)) +
-      (b^2*a*c*e*f + d^2*a*c*e*f - 2*(b*d*a*c*e*f)) +
-      (b^2*a*c*d*f + e^2*a*c*d*f - 2*(b*e*a*c*d*f)) +
-      (b^2*a*c*d*e + f^2*a*c*d*e - 2*(b*f*a*c*d*e)) +
-      (c^2*a*b*e*f + d^2*a*b*e*f - 2*(c*d*a*b*e*f)) +
-      (c^2*a*b*d*f + e^2*a*b*d*f - 2*(c*e*a*b*d*f)) +
-      (c^2*a*b*d*e + f^2*a*b*d*e - 2*(c*f*a*b*d*e)) +
-      (d^2*a*b*c*f + e^2*a*b*c*f - 2*(d*e*a*b*c*f)) +
-      (d^2*a*b*c*e + f^2*a*b*c*e - 2*(d*f*a*b*c*e)) +
-      (e^2*a*b*c*d + f^2*a*b*c*d - 2*(e*f*a*b*c*d)) := by
-      linarith [sq_21111_111111 a b c d e f hc hd he hf, sq_21111_111111 a c b d e f hb hd he hf, sq_21111_111111 a d b c e f hb hc he hf, sq_21111_111111 a e b c d f hb hc hd hf, sq_21111_111111 a f b c d e hb hc hd he, sq_21111_111111 b c a d e f ha hd he hf, sq_21111_111111 b d a c e f ha hc he hf, sq_21111_111111 b e a c d f ha hc hd hf, sq_21111_111111 b f a c d e ha hc hd he, sq_21111_111111 c d a b e f ha hb he hf, sq_21111_111111 c e a b d f ha hb hd hf, sq_21111_111111 c f a b d e ha hb hd he, sq_21111_111111 d e a b c f ha hb hc hf, sq_21111_111111 d f a b c e ha hb hc he, sq_21111_111111 e f a b c d ha hb hc hd]
-    have hid : s21111 a b c d e f - 30 * (a * b * c * d * e * f) =
-      (a^2*c*d*e*f + b^2*c*d*e*f - 2*(a*b*c*d*e*f)) +
-      (a^2*b*d*e*f + c^2*b*d*e*f - 2*(a*c*b*d*e*f)) +
-      (a^2*b*c*e*f + d^2*b*c*e*f - 2*(a*d*b*c*e*f)) +
-      (a^2*b*c*d*f + e^2*b*c*d*f - 2*(a*e*b*c*d*f)) +
-      (a^2*b*c*d*e + f^2*b*c*d*e - 2*(a*f*b*c*d*e)) +
-      (b^2*a*d*e*f + c^2*a*d*e*f - 2*(b*c*a*d*e*f)) +
-      (b^2*a*c*e*f + d^2*a*c*e*f - 2*(b*d*a*c*e*f)) +
-      (b^2*a*c*d*f + e^2*a*c*d*f - 2*(b*e*a*c*d*f)) +
-      (b^2*a*c*d*e + f^2*a*c*d*e - 2*(b*f*a*c*d*e)) +
-      (c^2*a*b*e*f + d^2*a*b*e*f - 2*(c*d*a*b*e*f)) +
-      (c^2*a*b*d*f + e^2*a*b*d*f - 2*(c*e*a*b*d*f)) +
-      (c^2*a*b*d*e + f^2*a*b*d*e - 2*(c*f*a*b*d*e)) +
-      (d^2*a*b*c*f + e^2*a*b*c*f - 2*(d*e*a*b*c*f)) +
-      (d^2*a*b*c*e + f^2*a*b*c*e - 2*(d*f*a*b*c*e)) +
-      (e^2*a*b*c*d + f^2*a*b*c*d - 2*(e*f*a*b*c*d)) := by
-      dsimp only [s51, s42, s33, s411, s321, s222, s3111, s2211, s21111]; ring
-    linarith
+  have h1 := step1_51_42 a b c d e f ha hb hc hd he hf
+  have h2 := step2_42_411 a b c d e f ha hb hc hd he hf
+  have h3 := step3_33_321 a b c d e f ha hb hc hd he hf
+  have h4 := step4_411_321 a b c d e f ha hb hc hd he hf
+  have h5 := step5_321_3111 a b c d e f ha hb hc hd he hf
+  have h6 := step6_222_2211 a b c d e f
+  have h7 := step7_3111_2211 a b c d e f ha hb hc hd he hf
+  have h8 := step8_2211_21111 a b c d e f ha hb hc hd he hf
+  have h9 := step9_21111_111111 a b c d e f ha hb hc hd he hf
   unfold sixVarRHS
   linarith
 
+set_option maxHeartbeats 800000 in
 /-- **Main 6-Simplex Inequality (`ℚ` version)**:
 For all non-negative `w₀, ..., w₆ ∈ ℚ`, `16806 * e₆(w) + ∑ i, wᵢ⁶ ≤ (∑ i, wᵢ)⁶`. -/
 theorem simplex_ineq_rat (w : Fin 7 → ℚ) (hw : ∀ i, 0 ≤ w i) :
