@@ -643,7 +643,8 @@ private lemma card_triple_completions_le {n : ℕ} (T : Tournament n) (part : Fi
         have hk0 : v6 k = a ↔ k = 0 := ⟨fun h => hv6_inj (h.trans h0.symm), fun h => h ▸ h0⟩
         have hk1 : v6 k = b ↔ k = 1 := ⟨fun h => hv6_inj (h.trans h1.symm), fun h => h ▸ h1⟩
         have hk2 : v6 k = c ↔ k = 2 := ⟨fun h => hv6_inj (h.trans h2.symm), fun h => h ▸ h2⟩
-        fin_cases k <;> simp [hk0, hk1, hk2] <;> rfl
+        simp only [hk0, hk1, hk2]
+        fin_cases k <;> rfl
       have hwf : (match (if v6 i = a then some (0 : Fin 3) else if v6 i = b then some 1 else if v6 i = c then some 2 else none),
                         (if v6 j = a then some (0 : Fin 3) else if v6 j = b then some 1 else if v6 j = c then some 2 else none) with
                   | some a', some b' => isFlip ⟨min a'.val b'.val, by omega⟩ ⟨max a'.val b'.val, by omega⟩
@@ -780,10 +781,18 @@ lemma graph_ge2_edges_dichotomy {n : ℕ} (ES : Finset (Fin n × Fin n))
       have h2in : e1.2 ∈ ({u, v} : Finset (Fin n)) := by rw [← he1_set]; simp
       simp only [Finset.mem_insert, Finset.mem_singleton] at h1in h2in ⊢
       rcases hor with h | h | h | h
-      · rcases h1in with hu | hv; · exact absurd (by rw [← hu, h]; simp) hu_not3; · left; exact hv.symm.trans h
-      · rcases h1in with hu | hv; · exact absurd (by rw [← hu, h]; simp) hu_not3; · right; exact hv.symm.trans h
-      · rcases h2in with hu | hv; · exact absurd (by rw [← hu, h]; simp) hu_not3; · left; exact hv.symm.trans h
-      · rcases h2in with hu | hv; · exact absurd (by rw [← hu, h]; simp) hu_not3; · right; exact hv.symm.trans h
+      · rcases h1in with hu | hv
+        · exact absurd (by rw [← hu, h]; simp) hu_not3
+        · left; exact hv.symm.trans h
+      · rcases h1in with hu | hv
+        · exact absurd (by rw [← hu, h]; simp) hu_not3
+        · right; exact hv.symm.trans h
+      · rcases h2in with hu | hv
+        · exact absurd (by rw [← hu, h]; simp) hu_not3
+        · left; exact hv.symm.trans h
+      · rcases h2in with hu | hv
+        · exact absurd (by rw [← hu, h]; simp) hu_not3
+        · right; exact hv.symm.trans h
     have hw3 : w ∈ ({e3.1, e3.2} : Finset (Fin n)) := by
       have hor : e2.1 = e3.1 ∨ e2.1 = e3.2 ∨ e2.2 = e3.1 ∨ e2.2 = e3.2 := by
         by_contra h; push_neg at h; exact hdisj ⟨e2, he2, e3, he3, h.1, h.2.1, h.2.2.1, h.2.2.2⟩
@@ -791,10 +800,18 @@ lemma graph_ge2_edges_dichotomy {n : ℕ} (ES : Finset (Fin n × Fin n))
       have h2in : e2.2 ∈ ({u, w} : Finset (Fin n)) := by rw [← he2_set]; simp
       simp only [Finset.mem_insert, Finset.mem_singleton] at h1in h2in ⊢
       rcases hor with h | h | h | h
-      · rcases h1in with hu | hw; · exact absurd (by rw [← hu, h]; simp) hu_not3; · left; exact hw.symm.trans h
-      · rcases h1in with hu | hw; · exact absurd (by rw [← hu, h]; simp) hu_not3; · right; exact hw.symm.trans h
-      · rcases h2in with hu | hw; · exact absurd (by rw [← hu, h]; simp) hu_not3; · left; exact hw.symm.trans h
-      · rcases h2in with hu | hw; · exact absurd (by rw [← hu, h]; simp) hu_not3; · right; exact hw.symm.trans h
+      · rcases h1in with hu | hw
+        · exact absurd (by rw [← hu, h]; simp) hu_not3
+        · left; exact hw.symm.trans h
+      · rcases h1in with hu | hw
+        · exact absurd (by rw [← hu, h]; simp) hu_not3
+        · right; exact hw.symm.trans h
+      · rcases h2in with hu | hw
+        · exact absurd (by rw [← hu, h]; simp) hu_not3
+        · left; exact hw.symm.trans h
+      · rcases h2in with hu | hw
+        · exact absurd (by rw [← hu, h]; simp) hu_not3
+        · right; exact hw.symm.trans h
     have he3_set : ({e3.1, e3.2} : Finset (Fin n)) = {v, w} := by
       have h3ne : e3.1 ≠ e3.2 := fun h => by rw [h] at h3lt; omega
       refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
@@ -933,12 +950,14 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
       · have hm : (x, y) ∈ E_in S := Finset.mem_filter.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', hpxy, hne⟩, hx, hy⟩
         rw [he_eq, Finset.mem_singleton] at hm
-        rcases Prod.ext_iff.mp hm with ⟨h1, h2⟩
+        have h1 : x = e.1 := congrArg Prod.fst hm
+        have h2 : y = e.2 := congrArg Prod.snd hm
         exact hnot (by rw [h1, h2])
       · have hm : (y, x) ∈ E_in S := Finset.mem_filter.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', Ne.symm hpxy, flip_ne_adj T part hpxy hne⟩, hy, hx⟩
         rw [he_eq, Finset.mem_singleton] at hm
-        rcases Prod.ext_iff.mp hm with ⟨h1, h2⟩
+        have h1 : y = e.1 := congrArg Prod.fst hm
+        have h2 : x = e.2 := congrArg Prod.snd hm
         exact hnot (by rw [Finset.pair_comm, h1, h2])
     by_cases hrain : Set.InjOn part S
     · exact simFlip_single_bad_arc_rainbow_all_lost T part hScard hrain he1S he2S hp_ne hbad honly hind
@@ -946,14 +965,17 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
   let Gain1 := A_C.filter fun S => (E_in S).card = 1
   let Loss2 := A_T.filter fun S => 2 ≤ (E_in S).card
   suffices hstrict : Loss2.card < Gain1.card by
+    have hAC_card : A_C.card = countT6 C := by
+      unfold countT6 Tournament.countCopy; congr 1; ext S; simp [A_C, P6]
+    have hAT_card : A_T.card = countT6 T := by
+      unfold countT6 Tournament.countCopy; congr 1; ext S; simp [A_T, P6]
     have hC_ge : (A_C.filter fun S => (E_in S).card = 0).card + Gain1.card ≤ countT6 C := by
       have hdisj : Disjoint (A_C.filter fun S => (E_in S).card = 0) Gain1 := by
         rw [Finset.disjoint_left]; intro S h1 h2
         have a1 := (Finset.mem_filter.mp h1).2; have a2 := (Finset.mem_filter.mp h2).2; omega
       have hsub : (A_C.filter fun S => (E_in S).card = 0) ∪ Gain1 ⊆ A_C :=
         Finset.union_subset (Finset.filter_subset _ _) (Finset.filter_subset _ _)
-      change _ ≤ A_C.card
-      rw [← Finset.card_union_of_disjoint hdisj]
+      rw [← hAC_card, ← Finset.card_union_of_disjoint hdisj]
       exact Finset.card_le_card hsub
     have hT_eq : countT6 T = (A_T.filter fun S => (E_in S).card = 0).card + Loss2.card := by
       have hdisj02 : Disjoint (A_T.filter fun S => (E_in S).card = 0) Loss2 := by
@@ -972,8 +994,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
               have hpos := Finset.card_pos.mpr ⟨S, hm⟩
               omega
             · exact Or.inr ⟨h, by omega⟩
-      change A_T.card = _
-      rw [← hunion, Finset.card_union_of_disjoint hdisj02]
+      rw [← hAT_card, ← hunion, Finset.card_union_of_disjoint hdisj02]
     rw [hT_eq, ← hk0_eq]
     omega
   have hGain1_lb :
@@ -1018,7 +1039,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
       intro e heE
       rcases (Finset.mem_filter.mp heE).2 with ⟨hlt, hp_ne, hbad⟩
       let p1 := part e.1; let p2 := part e.2
-      let RainAll := P6.filter fun S => Set.InjOn part S ∧ e.1 ∈ S ∧ e.2 ∈ S
+      let RainAll : Finset (Finset (Fin n)) := P6.filter fun (S : Finset (Fin n)) => Set.InjOn part (S : Set (Fin n)) ∧ e.1 ∈ S ∧ e.2 ∈ S
       let RainOver := RainAll.filter fun S => ∃ e' ∈ E, e' ≠ e ∧ e'.1 ∈ S ∧ e'.2 ∈ S
       have hR1_eq : Rain1 e = RainAll \ RainOver := by
         ext S; simp only [Rain1, RainAll, RainOver, Finset.mem_sdiff, Finset.mem_filter]
@@ -1097,7 +1118,6 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
           rcases Finset.mem_image.mp h2 with ⟨g2, hg2, heq⟩
           have hy1_in : y1 ∈ Rem5.erase y2 := Finset.mem_erase.mpr ⟨hne, hy1⟩
           have hz_mem : g2 y1 hy1_in ∈ insert e.1 (insert e.2 ((Rem5.erase y1).attach.image fun k => g1 k.1 k.2)) := by
-            dsimp only at heq
             rw [← heq]; simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_attach, true_and]
             right; right; exact ⟨⟨y1, hy1_in⟩, rfl⟩
           have hpy1 : part (g2 y1 hy1_in) = y1 := (Finset.mem_filter.mp (Finset.mem_pi.mp hg2 y1 hy1_in)).2
@@ -1722,12 +1742,12 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                   · exact hnot2 (Finset.pair_comm u1 u2 ▸ h)
               dsimp only
               by_cases hx_a : x = a
-              · subst hx_a
+              · subst x
                 by_cases hy_b : y = b
-                · subst hy_b; simp only [hab_ne.symm, ↓reduceIte, isFlip]
+                · subst y; simp only [hab_ne.symm, ↓reduceIte, isFlip]
                   cases side <;> simp [hne_bool _ _ hT_ab]
                 · by_cases hy_c : y = c
-                  · subst hy_c
+                  · subst y
                     cases side
                     · simp only [Bool.false_eq_true, ↓reduceIte, hca, hcb, isFlip] at hcenter_c ⊢
                       simp [hne_bool _ _ hcenter_c]
@@ -1748,12 +1768,12 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                     · intro h; have hm : y ∈ ({if side then b else a, c} : Finset (Fin n)) := by rw [← h]; simp
                       cases side <;> simp [hy_a, hy_b, hy_c] at hm
               · by_cases hx_b : x = b
-                · subst hx_b
+                · subst x
                   by_cases hy_a : y = a
-                  · subst hy_a; simp only [hab_ne.symm, ↓reduceIte, isFlip]
+                  · subst y; simp only [hab_ne.symm, ↓reduceIte, isFlip]
                     cases side <;> simp [hne_bool _ _ (flip_ne_adj T part (fun h => by rw [h, P7.irrefl] at hP7_ab; simp at hP7_ab) hT_ab)]
                   · by_cases hy_c : y = c
-                    · subst hy_c
+                    · subst y
                       cases side
                       · simp only [Bool.false_eq_true, ↓reduceIte, hab_ne.symm, hca, hcb, isFlip]
                         have hne1 : ({b, c} : Finset (Fin n)) ≠ {a, b} := fun h => by
@@ -1773,9 +1793,9 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                       · intro h; have hm : y ∈ ({if side then b else a, c} : Finset (Fin n)) := by rw [← h]; simp
                         cases side <;> simp [hy_a, hy_b, hy_c] at hm
                 · by_cases hx_c : x = c
-                  · subst hx_c
+                  · subst x
                     by_cases hy_a : y = a
-                    · subst hy_a
+                    · subst y
                       cases side
                       · simp only [Bool.false_eq_true, ↓reduceIte, hca, hcb, isFlip] at hcenter_c ⊢
                         have hpca : part a ≠ part c := (Finset.mem_filter.mp hcN).2.1
@@ -1789,7 +1809,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                           simp [hab_ne.symm, hcb.symm] at this
                         simpa using hpair_clean c hx a hy hpxy hne1 hne2
                     · by_cases hy_b : y = b
-                      · subst hy_b
+                      · subst y
                         cases side
                         · simp only [Bool.false_eq_true, ↓reduceIte, hab_ne.symm, hca, hcb, isFlip]
                           have hne1 : ({c, b} : Finset (Fin n)) ≠ {a, b} := fun h => by
@@ -1878,7 +1898,9 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
         have h2m : ab.2 ∈ ({u, v} : Finset (Fin n)) := by rw [← hab_set]; simp
         have hab_ne : ab.1 ≠ ab.2 := by
           have hp := (Finset.mem_filter.mp he1E).2.2.1
-          dsimp [ab, orient]; split_ifs <;> [exact fun h => hp (by rw [h]); exact fun h => hp (by rw [h])]
+          dsimp [ab, orient]; split_ifs <;> intro h <;> simp only at h
+          · exact hp (by rw [h])
+          · exact hp (by rw [h])
         simp only [Finset.mem_insert, Finset.mem_singleton] at h1m h2m
         rcases h1m with h1 | h1 <;> rcases h2m with h2 | h2
         · exact absurd (h1.trans h2.symm) hab_ne
@@ -1894,7 +1916,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
         · rw [h1, h2]; exact hall e' he'
         · rw [h1, h2]
           rcases hall e' he' with h | h | h
-          · left; rw [Finset.pair_comm]; exact h
+          · left; rw [Finset.pair_comm v u]; exact h
           · right; right; exact h
           · right; left; exact h
     have hSliceK3_le : ∀ e ∈ E, ∀ c ∈ (badNeighOf T part (orient e).1) ∩ (badNeighOf T part (orient e).2),
@@ -1941,7 +1963,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
           have hne0 : σ.symm (part c) ≠ 0 := fun h => hpa_c (by rw [← hσ0, ← h, σ.apply_symm_apply])
           have hne1 : σ.symm (part c) ≠ 1 := fun h => hpb_c (by rw [← hσ1, ← h, σ.apply_symm_apply])
           have hmem : σ.symm (part c) ∈ (List.finRange 7).filter (fun pw => pw != 0 && pw != 1) := by
-            rw [List.mem_filter]; exact ⟨List.mem_finRange _, Bool.and_eq_true.mpr ⟨bne_iff_ne.mpr hne0, bne_iff_ne.mpr hne1⟩⟩
+            rw [List.mem_filter]; exact ⟨List.mem_finRange _, by simp [hne0, hne1]⟩
           have hok := List.all_eq_true.mp k3_weight_ok (σ.symm (part c)) hmem
           simpa only [decide_eq_true_eq] using hok
         · intro T3 hT3
@@ -1979,11 +2001,11 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
           dsimp only
           have hpa_b : part a ≠ part b := fun h => by rw [h, P7.irrefl] at hP7_ab; simp at hP7_ab
           by_cases hx_a : x = a
-          · subst hx_a
+          · subst x
             by_cases hy_b : y = b
-            · subst hy_b; simp [hab_ne.symm, isFlip, hne_bool _ _ hT_ab]
+            · subst y; simp [hab_ne.symm, isFlip, hne_bool _ _ hT_ab]
             · by_cases hy_c : y = c
-              · subst hy_c; simp [hac_ne.symm, hbc_ne.symm, isFlip, hne_bool _ _ hT_ac]
+              · subst y; simp [hac_ne.symm, hbc_ne.symm, isFlip, hne_bool _ _ hT_ac]
               · have hy_a : y ≠ a := fun h => hpxy (by rw [h])
                 simp only [hy_a, hy_b, hy_c, ↓reduceIte]
                 exact hpair_clean a hx y hy hpxy
@@ -1991,11 +2013,11 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                   (fun h => by have hm : y ∈ ({a, c} : Finset (Fin n)) := (by rw [← h]; simp); simp [hy_a, hy_c] at hm)
                   (fun h => by have hm : y ∈ ({b, c} : Finset (Fin n)) := (by rw [← h]; simp); simp [hy_b, hy_c] at hm)
           · by_cases hx_b : x = b
-            · subst hx_b
+            · subst x
               by_cases hy_a : y = a
-              · subst hy_a; simp [hab_ne.symm, isFlip, hne_bool _ _ (flip_ne_adj T part hpa_b hT_ab)]
+              · subst y; simp [hab_ne.symm, isFlip, hne_bool _ _ (flip_ne_adj T part hpa_b hT_ab)]
               · by_cases hy_c : y = c
-                · subst hy_c; simp [hab_ne.symm, hac_ne.symm, hbc_ne.symm, isFlip, hne_bool _ _ hT_bc]
+                · subst y; simp [hab_ne.symm, hac_ne.symm, hbc_ne.symm, isFlip, hne_bool _ _ hT_bc]
                 · have hy_b : y ≠ b := fun h => hpxy (by rw [h])
                   simp only [hab_ne.symm, hy_a, hy_b, hy_c, ↓reduceIte]
                   exact hpair_clean b hx y hy hpxy
@@ -2003,11 +2025,11 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                     (fun h => by have hm : y ∈ ({a, c} : Finset (Fin n)) := (by rw [← h]; simp); simp [hy_a, hy_c] at hm)
                     (fun h => by have hm : y ∈ ({b, c} : Finset (Fin n)) := (by rw [← h]; simp); simp [hy_b, hy_c] at hm)
             · by_cases hx_c : x = c
-              · subst hx_c
+              · subst x
                 by_cases hy_a : y = a
-                · subst hy_a; simp [hac_ne.symm, hbc_ne.symm, isFlip, hne_bool _ _ (flip_ne_adj T part hpa_c hT_ac)]
+                · subst y; simp [hac_ne.symm, hbc_ne.symm, isFlip, hne_bool _ _ (flip_ne_adj T part hpa_c hT_ac)]
                 · by_cases hy_b : y = b
-                  · subst hy_b; simp [hab_ne.symm, hac_ne.symm, hbc_ne.symm, isFlip, hne_bool _ _ (flip_ne_adj T part hpb_c hT_bc)]
+                  · subst y; simp [hab_ne.symm, hac_ne.symm, hbc_ne.symm, isFlip, hne_bool _ _ (flip_ne_adj T part hpb_c hT_bc)]
                   · have hy_c : y ≠ c := fun h => hpxy (by rw [h])
                     simp only [hac_ne.symm, hbc_ne.symm, hy_a, hy_b, hy_c, ↓reduceIte]
                     exact hpair_clean c hx y hy hpxy
@@ -2063,8 +2085,12 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
         8 * (1 / 60 : ℝ) * (87 / 560 : ℝ) ^ 3) * (n : ℝ) ^ 4) := by
     have h1 : (1 / 4 : ℝ) * (E.card : ℝ) ^ 2 * (n : ℝ) ^ 2 ≤
         (E.card : ℝ) * ((1 / 4 : ℝ) * (1 / 4000 : ℝ) * (n : ℝ) ^ 4) := by
-      have : (E.card : ℝ) ^ 2 = (E.card : ℝ) * (E.card : ℝ) := sq _
-      rw [this]; nlinarith [pow_nonneg (le_of_lt hn_pos) 2]
+      have hmul : (E.card : ℝ) * (E.card : ℝ) ≤ (E.card : ℝ) * ((1 / 4000 : ℝ) * (n : ℝ) ^ 2) :=
+        mul_le_mul_of_nonneg_left hE_ub (le_of_lt hE_posR)
+      have hmul2 := mul_le_mul_of_nonneg_right hmul (pow_nonneg (le_of_lt hn_pos) 2)
+      linarith [show (E.card : ℝ) ^ 2 = (E.card : ℝ) * (E.card : ℝ) from sq _,
+                show (E.card : ℝ) * ((1 / 4000 : ℝ) * (n : ℝ) ^ 2) * (n : ℝ) ^ 2 =
+                  (E.card : ℝ) * ((1 / 4000 : ℝ) * (n : ℝ) ^ 4) by ring]
     have h2 : (1 / 6 : ℝ) * (E.card : ℝ) * (Dmax : ℝ) ^ 2 * (n : ℝ) ^ 2 ≤
         (E.card : ℝ) * ((1 / 6 : ℝ) * (1 / 60 : ℝ) ^ 2 * (n : ℝ) ^ 4) := by
       have : (1 / 6 : ℝ) * (Dmax : ℝ) ^ 2 * (n : ℝ) ^ 2 ≤ (1 / 6 : ℝ) * (1 / 60 : ℝ) ^ 2 * (n : ℝ) ^ 4 := by

@@ -731,12 +731,11 @@ private lemma t6_of_sig5_or_11 (H : Tournament 7) (v0 : Fin 7) (y : Fin 5 → Fi
         | exact absurd (hy_emb.1 hab) (by decide)
         | exact absurd hab (hv0_ne _)
         | exact absurd hab.symm (hv0_ne _)
-    have hT0 : ∀ i j : Fin 5, T6P7.adj ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ = T11.adj i j := by decide
     refine ⟨f, ⟨hf_inj, fun a b => ?_⟩, ?_⟩
     · fin_cases a <;> fin_cases b <;> dsimp [f]
       all_goals first
         | exact (T6P7.irrefl _).trans (H.irrefl _).symm
-        | (rw [hT0]; exact hy_emb.2 _ _)
+        | (rw [← hy_emb.2]; decide)
         | (rw [H.total _ _ (hv0_ne _), ha0]; decide)
         | (rw [H.total _ _ (hv0_ne _), ha1]; decide)
         | (rw [H.total _ _ (hv0_ne _), ha2]; decide)
@@ -769,12 +768,11 @@ private lemma t6_of_sig5_or_11 (H : Tournament 7) (v0 : Fin 7) (y : Fin 5 → Fi
         | exact absurd (hy_emb.1 hab) (by decide)
         | exact absurd hab (hv0_ne _)
         | exact absurd hab.symm (hv0_ne _)
-    have hT1 : ∀ i j : Fin 5, T6P7.adj ⟨i.val + 1, by omega⟩ ⟨j.val + 1, by omega⟩ = T11.adj i j := by decide
     refine ⟨f, ⟨hf_inj, fun a b => ?_⟩, ?_⟩
     · fin_cases a <;> fin_cases b <;> dsimp [f]
       all_goals first
         | exact (T6P7.irrefl _).trans (H.irrefl _).symm
-        | (rw [hT1]; exact hy_emb.2 _ _)
+        | (rw [← hy_emb.2]; decide)
         | (rw [H.total _ _ (hv0_ne _), ha0]; decide)
         | (rw [H.total _ _ (hv0_ne _), ha1]; decide)
         | (rw [H.total _ _ (hv0_ne _), ha2]; decide)
@@ -849,37 +847,36 @@ private lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
       rw [Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
       simp only [Nat.shiftLeft_eq]
       fin_cases k <;> dsimp only
-      all_goals first
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 0 % 2 = bbit b0 := by omega;
-           rw [hm]; cases b0 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 1 % 2 = bbit b1 := by omega;
-           rw [hm]; cases b1 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 2 % 2 = bbit b2 := by omega;
-           rw [hm]; cases b2 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 3 % 2 = bbit b3 := by omega;
-           rw [hm]; cases b3 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 4 % 2 = bbit b4 := by omega;
-           rw [hm]; cases b4 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 5 % 2 = bbit b5 := by omega;
-           rw [hm]; cases b5 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 6 % 2 = bbit b6 := by omega;
-           rw [hm]; cases b6 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 7 % 2 = bbit b7 := by omega;
-           rw [hm]; cases b7 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 8 % 2 = bbit b8 := by omega;
-           rw [hm]; cases b8 <;> decide)
-        | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
-              bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 9 % 2 = bbit b9 := by omega;
-           rw [hm]; cases b9 <;> decide)
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 0 % 2 = bbit b0 := by omega
+        rw [hm]; cases b0 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 1 % 2 = bbit b1 := by omega
+        rw [hm]; cases b1 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 2 % 2 = bbit b2 := by omega
+        rw [hm]; cases b2 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 3 % 2 = bbit b3 := by omega
+        rw [hm]; cases b3 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 4 % 2 = bbit b4 := by omega
+        rw [hm]; cases b4 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 5 % 2 = bbit b5 := by omega
+        rw [hm]; cases b5 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 6 % 2 = bbit b6 := by omega
+        rw [hm]; cases b6 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 7 % 2 = bbit b7 := by omega
+        rw [hm]; cases b7 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 8 % 2 = bbit b8 := by omega
+        rw [hm]; cases b8 <;> decide
+      · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
+            bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 9 % 2 = bbit b9 := by omega
+        rw [hm]; cases b9 <;> decide
     have h0 := htest (H.adj (a 0) (a 1)) (H.adj (a 0) (a 2)) (H.adj (a 0) (a 3)) (H.adj (a 0) (a 4))
       (H.adj (a 1) (a 2)) (H.adj (a 1) (a 3)) (H.adj (a 1) (a 4))
       (H.adj (a 2) (a 3)) (H.adj (a 2) (a 4)) (H.adj (a 3) (a 4))
@@ -910,14 +907,36 @@ private lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
     · rw [H.total (a 4) (a 2) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨8, by decide⟩)
     · rw [H.total (a 4) (a 3) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨9, by decide⟩)
     · exact (Tournament.ofBitmask 5 m10).irrefl 4 |>.trans (H.irrefl _).symm
-  let ent := t11MaskTable.getD m10 0
+  let F (x : Nat) : Bool :=
+    if x == 0 then false
+    else
+      let pp := x - 1
+      let y0 := s6.getD (1 + (pp &&& 7)) 0
+      let y1 := s6.getD (1 + ((pp >>> 3) &&& 7)) 0
+      let y2 := s6.getD (1 + ((pp >>> 6) &&& 7)) 0
+      let y3 := s6.getD (1 + ((pp >>> 9) &&& 7)) 0
+      let y4 := s6.getD (1 + ((pp >>> 12) &&& 7)) 0
+      let sig := bbit (H.adj v0 y0) + (bbit (H.adj v0 y1) <<< 1) + (bbit (H.adj v0 y2) <<< 2) +
+                 (bbit (H.adj v0 y3) <<< 3) + (bbit (H.adj v0 y4) <<< 4)
+      sig == 5 || sig == 11
+  have hm10_def :
+      (let a0 := s6.getD 1 0; let a1 := s6.getD 2 0; let a2 := s6.getD 3 0
+       let a3 := s6.getD 4 0; let a4 := s6.getD 5 0
+       bbit (H.adj a0 a1) + (bbit (H.adj a0 a2) <<< 1) + (bbit (H.adj a0 a3) <<< 2) + (bbit (H.adj a0 a4) <<< 3) +
+       (bbit (H.adj a1 a2) <<< 4) + (bbit (H.adj a1 a3) <<< 5) + (bbit (H.adj a1 a4) <<< 6) +
+       (bbit (H.adj a2 a3) <<< 7) + (bbit (H.adj a2 a4) <<< 8) + (bbit (H.adj a3 a4) <<< 9)) = m10 := rfl
+  have hdef : isT6Drop H drop = F (t11MaskTable.getD m10 0) :=
+    congrArg (fun k => F (t11MaskTable.getD k 0)) hm10_def
+  rw [hdef]
+  generalize hent_eq : t11MaskTable.getD m10 0 = ent
   have hent_emb : ent ≠ 0 →
       let pp := ent - 1
       let y : Fin 5 → Fin 7 := fun k => s6.getD (1 + ((pp >>> (3 * k.val)) &&& 7)) 0
       Tournament.IsEmb T11 H y ∧ Finset.univ.image y = Finset.univ.image a := by
     intro hne
-    have hsnd := t11MaskTable_sound' ⟨m10, hm10_lt⟩ hne
+    have hsnd := t11MaskTable_sound' ⟨m10, hm10_lt⟩ (hent_eq.symm ▸ hne)
     dsimp only [checkPackedIso] at hsnd
+    rw [hent_eq] at hsnd
     simp only [Bool.and_eq_true, List.all_eq_true, List.mem_finRange, true_implies, beq_iff_eq, decide_eq_true_eq] at hsnd
     rcases hsnd with ⟨⟨hbd, hinj⟩, hadj⟩
     let pp := ent - 1
@@ -936,19 +955,7 @@ private lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
       constructor
       · rintro ⟨k, rfl⟩; exact ⟨p k, rfl⟩
       · rintro ⟨j, rfl⟩; rcases hp_surj j with ⟨k, rfl⟩; exact ⟨k, rfl⟩
-  have hdef : isT6Drop H drop =
-      (if ent == 0 then false
-       else
-         let pp := ent - 1
-         let y0 := s6.getD (1 + (pp &&& 7)) 0
-         let y1 := s6.getD (1 + ((pp >>> 3) &&& 7)) 0
-         let y2 := s6.getD (1 + ((pp >>> 6) &&& 7)) 0
-         let y3 := s6.getD (1 + ((pp >>> 9) &&& 7)) 0
-         let y4 := s6.getD (1 + ((pp >>> 12) &&& 7)) 0
-         let sig := bbit (H.adj v0 y0) + (bbit (H.adj v0 y1) <<< 1) + (bbit (H.adj v0 y2) <<< 2) +
-                    (bbit (H.adj v0 y3) <<< 3) + (bbit (H.adj v0 y4) <<< 4)
-         sig == 5 || sig == 11) := rfl
-  rw [hdef]
+  dsimp only [F]
   constructor
   · intro htrue
     by_cases h0 : ent = 0
@@ -1000,7 +1007,7 @@ private lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
       unfold encodeT11Perm'
       simp only [m10, bbit, hadj_p]
     have hne : ent ≠ 0 := by
-      dsimp only [ent]; rw [hm10_eq]; exact t11MaskTable_complete' perm
+      rw [← hent_eq, hm10_eq]; exact t11MaskTable_complete' perm
     simp only [beq_iff_eq, hne, ↓reduceIte, Bool.or_eq_true]
     rcases hent_emb hne with ⟨hy_emb, hy_img⟩
     let pp := ent - 1

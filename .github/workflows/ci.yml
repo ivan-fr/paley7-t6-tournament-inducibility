@@ -195,9 +195,9 @@ jobs:
                   before.add(os.path.relpath(os.path.join(r, f), base))
           open("/tmp/before.json", "w").write(json.dumps(sorted(before)))
           '
-          lake build \
-            Paley7T6Inducibility.FlagCert.CanonBridge \
-            Paley7T6Inducibility.FlagCert.FiniteAvg
+          lake build Paley7T6Inducibility.FlagCert.CanonBridge
+          echo "=== CanonBridge built, now building FiniteAvg ==="
+          lake build Paley7T6Inducibility.FlagCert.FiniteAvg
           python3 -c '
           import os, json, shutil
           base = ".lake/build"
