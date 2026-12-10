@@ -296,7 +296,7 @@ theorem clean5_T6_dichotomy {n : ℕ} (T : Tournament n) (part : Fin n → Optio
     have hlt5 : M.card < 5 := lt_of_le_of_ne
       (le_trans (Finset.card_le_univ M) (by simp)) hbad.2
     have hMmod : IsModule T11 M := by
-      intro x hx y hy z hz
+      intro z hz x hx y hy
       have hfx : f x ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ x)
       have hfy : f y ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ y)
       have hfz : f z ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ z)
@@ -304,9 +304,9 @@ theorem clean5_T6_dichotomy {n : ℕ} (T : Tournament n) (part : Fin n → Optio
       have hpy : part (f y) = some r := (Finset.mem_filter.mp hy).2
       have hpz_ne : part (f z) ≠ some r := fun h => hz (Finset.mem_filter.mpr ⟨Finset.mem_univ z, h⟩)
       rcases Option.isSome_iff_exists.mp (hgood (f z) hfz) with ⟨pz, hpz⟩
-      have hrz : r ≠ pz := fun h => hpz_ne (h ▸ hpz)
-      rw [hf_adj x z, hf_adj y z, hclean (f x) hfx (f z) hfz r pz hpx hpz hrz,
-          hclean (f y) hfy (f z) hfz r pz hpy hpz hrz]
+      have hzr : pz ≠ r := fun h => hpz_ne (hpz.trans (congrArg some h))
+      rw [hf_adj z x, hf_adj z y, hclean (f z) hfz (f x) hfx pz r hpz hpx hzr,
+          hclean (f z) hfz (f y) hfy pz r hpz hpy hzr]
     have hcases := T11_prime M hMmod
     omega
   by_cases hex : ∃ r : Fin 7, (Finset.univ.filter (fun i : Fin 5 => part (f i) = some r)).card = 5
@@ -335,6 +335,43 @@ theorem clean5_T6_dichotomy {n : ℕ} (T : Tournament n) (part : Fin n → Optio
     have hiw_m : iw ∈ Finset.univ.filter (fun i : Fin 5 => part (f i) = some r) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpeq.symm.trans hr⟩
     exact hiune (Finset.card_le_one.mp hle1 iu hiu_m iw hiw_m)
+
+/-- Explicit `T₁₁ ↪ T₆(P₇) \ {k'}` embedding for each `k' : Fin 6`. -/
+private def t6DelEmb (k' : Fin 6) : Fin 5 → Fin 6 :=
+  match k' with
+  | 0 => ![1, 2, 3, 4, 5]
+  | 1 => ![3, 5, 0, 2, 4]
+  | 2 => ![3, 0, 4, 1, 5]
+  | 3 => ![0, 4, 1, 5, 2]
+  | 4 => ![1, 3, 5, 0, 2]
+  | 5 => ![0, 1, 2, 3, 4]
+
+private lemma t6DelEmb_ok : ∀ k' : Fin 6,
+    (∀ a b : Fin 5, T11.adj a b = T6P7.adj (t6DelEmb k' a) (t6DelEmb k' b)) ∧
+    (∀ i : Fin 5, t6DelEmb k' i ≠ k') ∧
+    (∀ a b : Fin 5, t6DelEmb k' a = t6DelEmb k' b → a = b) ∧
+    (let s := (if T6P7.adj k' (t6DelEmb k' 0) then 1 else 0) + (if T6P7.adj k' (t6DelEmb k' 1) then 2 else 0) +
+              (if T6P7.adj k' (t6DelEmb k' 2) then 4 else 0) + (if T6P7.adj k' (t6DelEmb k' 3) then 8 else 0) +
+              (if T6P7.adj k' (t6DelEmb k' 4) then 16 else 0)
+     s = 5 ∨ s = 11) := by decide +kernel
+
+private lemma p7_shift2_t11 : ∀ i j : Fin 5,
+    T11.adj i j = P7.adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := by
+  decide
+
+private lemma p7_shift2_sigs :
+    ((if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+     (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+     (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5 ∧
+     (if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+     (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+     (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11) ∨
+    ((if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+     (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+     (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11 ∧
+     (if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+     (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+     (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5) := by decide
 
 /-- Helper: given a 6-vertex tournament `H` whose restriction to `1..5` is canonical `T₁₁`,
 `H` is isomorphic to `T₆(P₇)` iff vertex `0`'s 5-bit out-signature into `1..5` is `5` or `11`. -/
@@ -401,10 +438,8 @@ private lemma t6_ext_of_t11_iff (sig : Fin 5 → Bool) :
       have h1 : T6P7.adj k (g i) = H.adj (f k) (f (g i)) := hf_adj k (g i)
       rw [hk] at h1
       simp only [H, hne, Fin.val_zero, ↓reduceIte, ↓reduceDIte] at h1
-      have hidx : (⟨(f (g i)).val - 1, by omega⟩ : Fin 5) = i := Fin.ext (by rw [hfg_eq i]; omega)
+      have hidx : (⟨(f (g i)).val - 1, by omega⟩ : Fin 5) = i := Fin.ext (by dsimp only; have := hfg_eq i; omega)
       rw [hidx] at h1; exact h1.symm
-    -- Verify by `decide +kernel` over all `k : Fin 6` and all `g : Fin 5 → Fin 6`?
-    -- Better: for each `k : Fin 6`, `g` is UNIQUE (`aut_T11_trivial`), and we compute `sig(k)` explicitly!
     have hsig_k : ∀ k : Fin 6, ∀ g : Fin 5 → Fin 6,
         (∀ a b : Fin 5, T11.adj a b = T6P7.adj (g a) (g b)) →
         (∀ i : Fin 5, g i ≠ k) →
@@ -412,26 +447,8 @@ private lemma t6_ext_of_t11_iff (sig : Fin 5 → Bool) :
                  (if T6P7.adj k (g 2) then 4 else 0) + (if T6P7.adj k (g 3) then 8 else 0) +
                  (if T6P7.adj k (g 4) then 16 else 0)
         s = 5 ∨ s = 11 := by
-      -- Pruned check: only `6` values of `k`; for each `k`, `g` is uniquely determined by `T6P7_delete_induces_T11`!
       intro k' g' hg'_adj hg'_ne
-      have hchk : ∀ k' : Fin 6,
-          let f0 : Fin 5 → Fin 6 :=
-            match k' with
-            | 0 => ![1, 2, 3, 4, 5]
-            | 1 => ![0, 4, 5, 2, 3]
-            | 2 => ![0, 3, 5, 1, 4]
-            | 3 => ![4, 5, 0, 1, 2]
-            | 4 => ![2, 5, 0, 3, 1]
-            | 5 => ![0, 1, 2, 3, 4]
-          (∀ a b : Fin 5, T11.adj a b = T6P7.adj (f0 a) (f0 b)) ∧
-          (∀ i : Fin 5, f0 i ≠ k') ∧
-          (∀ a b : Fin 5, f0 a = f0 b → a = b) ∧
-          (let s := (if T6P7.adj k' (f0 0) then 1 else 0) + (if T6P7.adj k' (f0 1) then 2 else 0) +
-                    (if T6P7.adj k' (f0 2) then 4 else 0) + (if T6P7.adj k' (f0 3) then 8 else 0) +
-                    (if T6P7.adj k' (f0 4) then 16 else 0)
-           s = 5 ∨ s = 11) := by decide +kernel
-      rcases hchk k' with ⟨hf0_adj, hf0_ne, hf0_inj, hf0_sig⟩
-      -- Both `g'` and `f0` are embeddings of `T₁₁` onto `Finset.univ.erase k'`, so `g' = f0`!
+      rcases t6DelEmb_ok k' with ⟨hf0_adj, hf0_ne, hf0_inj, hf0_sig⟩
       have hg'_inj : Function.Injective g' := fun a b hab => by
         by_contra hne
         have h1 := hg'_adj a b
@@ -439,38 +456,31 @@ private lemma t6_ext_of_t11_iff (sig : Fin 5 → Bool) :
         have h2 := hg'_adj b a
         rw [hab, T6P7.irrefl] at h2
         have htot := T11.total a b hne
-        rw [h1.symm, h2.symm] at htot; simp at htot
-      let f0 : Fin 5 → Fin 6 :=
-        match k' with
-        | 0 => ![1, 2, 3, 4, 5]
-        | 1 => ![0, 4, 5, 2, 3]
-        | 2 => ![0, 3, 5, 1, 4]
-        | 3 => ![4, 5, 0, 1, 2]
-        | 4 => ![2, 5, 0, 3, 1]
-        | 5 => ![0, 1, 2, 3, 4]
-      have himg_eq : Finset.univ.image g' = Finset.univ.image f0 := by
+        rw [h1, h2] at htot; simp at htot
+      have himg_eq : Finset.univ.image g' = Finset.univ.image (t6DelEmb k') := by
         have h1 : Finset.univ.image g' = Finset.univ.erase k' :=
           Finset.eq_of_subset_of_card_le
             (fun x hx => by rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact Finset.mem_erase.mpr ⟨hg'_ne i, Finset.mem_univ _⟩)
             (by rw [Finset.card_erase_of_mem (Finset.mem_univ k'), Finset.card_univ, Fintype.card_fin,
                     Finset.card_image_of_injective _ hg'_inj, Finset.card_fin])
-        have h2 : Finset.univ.image f0 = Finset.univ.erase k' :=
+        have h2 : Finset.univ.image (t6DelEmb k') = Finset.univ.erase k' :=
           Finset.eq_of_subset_of_card_le
             (fun x hx => by rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact Finset.mem_erase.mpr ⟨hf0_ne i, Finset.mem_univ _⟩)
             (by rw [Finset.card_erase_of_mem (Finset.mem_univ k'), Finset.card_univ, Fintype.card_fin,
-                    Finset.card_image_of_injective _ hf0_inj, Finset.card_fin])
+                    Finset.card_image_of_injective _ (fun a b h => hf0_inj a b h), Finset.card_fin])
         rw [h1, h2]
-      -- Construct `τ : Fin 5 → Fin 5` with `f0 (τ i) = g' i`
-      have hexτ : ∀ i : Fin 5, ∃ j : Fin 5, f0 j = g' i := fun i => by
-        have hm : g' i ∈ Finset.univ.image f0 := by rw [← himg_eq]; exact Finset.mem_image_of_mem g' (Finset.mem_univ i)
+      have hexτ : ∀ i : Fin 5, ∃ j : Fin 5, t6DelEmb k' j = g' i := fun i => by
+        have hm : g' i ∈ Finset.univ.image (t6DelEmb k') := by rw [← himg_eq]; exact Finset.mem_image_of_mem g' (Finset.mem_univ i)
         rcases Finset.mem_image.mp hm with ⟨j, _, hj⟩; exact ⟨j, hj⟩
       let τ : Fin 5 → Fin 5 := fun i => (hexτ i).choose
-      have hτ_spec : ∀ i : Fin 5, f0 (τ i) = g' i := fun i => (hexτ i).choose_spec
-      have hτ_emb : Tournament.IsEmb T11 T11 τ :=
-        ⟨fun a b hab => hg'_inj (by rw [← hτ_spec a, ← hτ_spec b, hab]),
-         fun a b => by rw [hg'_adj a b, ← hτ_spec a, ← hτ_spec b, ← hf0_adj (τ a) (τ b)]⟩
-      have hτ_id : ∀ i : Fin 5, τ i = i := fun i => congrFun (aut_T11_trivial τ hτ_emb) i
-      have hg'_eq : ∀ i : Fin 5, g' i = f0 i := fun i => by rw [← hτ_spec i, hτ_id i]
+      have hτ_spec : ∀ i : Fin 5, t6DelEmb k' (τ i) = g' i := fun i => (hexτ i).choose_spec
+      have hτ_inj : Function.Injective τ := fun a b hab => hg'_inj (by rw [← hτ_spec a, ← hτ_spec b, hab])
+      have hτ_adj : ∀ a b : Fin 5, T11.adj a b = T11.adj (τ a) (τ b) := fun a b => by
+        rw [hg'_adj a b, ← hτ_spec a, ← hτ_spec b, ← hf0_adj (τ a) (τ b)]
+      let τPerm : Equiv.Perm (Fin 5) := Equiv.ofBijective τ (Finite.injective_iff_bijective.mp hτ_inj)
+      have hτ_id : ∀ i : Fin 5, τ i = i := fun i =>
+        congrArg (fun e : Equiv.Perm (Fin 5) => e i) (aut_T11_trivial τPerm hτ_adj)
+      have hg'_eq : ∀ i : Fin 5, g' i = t6DelEmb k' i := fun i => by rw [← hτ_spec i, hτ_id i]
       simpa only [hg'_eq] using hf0_sig
     have hgk_ne : ∀ i : Fin 5, g i ≠ k := fun i h => by
       have hm : k ∈ Finset.univ.erase k := by rw [← hg_img, ← h]; exact Finset.mem_image_of_mem g (Finset.mem_univ i)
@@ -558,28 +568,13 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
       · intro i j hij; have := σ.injective hij; have := congrArg Fin.val this; dsimp at this; exact Fin.ext (by omega)
       · intro i j
         have h1 := hσ_adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩
-        rw [h1]
-        exact (by decide : ∀ i j : Fin 5,
-          T11.adj i j = P7.adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩) i j
+        rw [h1]; exact p7_shift2_t11 i j
       · dsimp only
         have hsa : ∀ i : Fin 5, P7.adj a (e i) = P7.adj 0 ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := fun i => by
           rw [← hσ0]; exact hσ_adj 0 _
         have hsb : ∀ i : Fin 5, P7.adj b (e i) = P7.adj 1 ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := fun i => by
           rw [← hσ1]; exact hσ_adj 1 _
-        simp_rw [hsa, hsb]
-        exact (by decide :
-          ((if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
-           (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
-           (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5 ∧
-           (if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
-           (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
-           (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11) ∨
-          ((if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
-           (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
-           (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11 ∧
-           (if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
-           (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
-           (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5))
+        simp_rw [hsa, hsb]; exact p7_shift2_sigs
     · have hba : P7.adj b a = true := by
         have htot := P7.total a b hab
         cases h1 : P7.adj a b <;> cases h2 : P7.adj b a <;> simp [h1, h2] at hdir htot ⊢
@@ -592,28 +587,16 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
       · intro i j hij; have := σ.injective hij; have := congrArg Fin.val this; dsimp at this; exact Fin.ext (by omega)
       · intro i j
         have h1 := hσ_adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩
-        rw [h1]
-        exact (by decide : ∀ i j : Fin 5,
-          T11.adj i j = P7.adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩) i j
+        rw [h1]; exact p7_shift2_t11 i j
       · dsimp only
         have hsa : ∀ i : Fin 5, P7.adj a (e i) = P7.adj 1 ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := fun i => by
           rw [← hσ1]; exact hσ_adj 1 _
         have hsb : ∀ i : Fin 5, P7.adj b (e i) = P7.adj 0 ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := fun i => by
           rw [← hσ0]; exact hσ_adj 0 _
         simp_rw [hsa, hsb]
-        exact (by decide :
-          ((if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
-           (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
-           (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5 ∧
-           (if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
-           (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
-           (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11) ∨
-          ((if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
-           (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
-           (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11 ∧
-           (if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
-           (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
-           (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5))
+        rcases p7_shift2_sigs with ⟨h0, h1⟩ | ⟨h0, h1⟩
+        · exact Or.inr ⟨h1, h0⟩
+        · exact Or.inl ⟨h1, h0⟩
   rcases hP7_emb x1 x2 hx12 with ⟨e, he_ne, he_inj, he_adj, hs12⟩
   -- For each `i : Fin 5`, `e i ∈ A = S.image p`, so there is a unique `u i ∈ S` with `p (u i) = e i`!
   have he_mem : ∀ i : Fin 5, ∃ u ∈ S, p u = e i := fun i => by
@@ -706,6 +689,10 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
     intro f1 f2
     constructor
     · intro h i
+      have hmul : ∀ (b : Bool) (c : Nat), (if b = true then c else 0) = c * (if b = true then 1 else 0) :=
+        fun b c => by cases b <;> simp
+      rw [hmul (f1 1) 2, hmul (f1 2) 4, hmul (f1 3) 8, hmul (f1 4) 16,
+          hmul (f2 1) 2, hmul (f2 2) 4, hmul (f2 3) 8, hmul (f2 4) 16] at h
       have hb : ∀ b : Bool, (if b = true then 1 else 0) ≤ 1 := fun b => by cases b <;> decide
       have h01 : (if f1 0 = true then 1 else 0) = (if f2 0 = true then 1 else 0) ∧
                  (if f1 1 = true then 1 else 0) = (if f2 1 = true then 1 else 0) ∧
@@ -990,19 +977,19 @@ private lemma check1BadCompat_of_emb {p1 p2 p3 : Fin 7} (π : Fin 5 → Fin 5)
   rw [List.any_eq_true]; refine ⟨π 0, List.mem_finRange _, ?_⟩
   rw [List.any_eq_true]; refine ⟨π 1, List.mem_finRange _, ?_⟩
   dsimp only
-  simp only [Bool.and_eq_true, hne 1 0 (by decide), hok 0 1, hok 1 0, true_and]
+  simp only [hne 1 0 (by decide), hok 0 1, hok 1 0, Bool.true_and]
   rw [List.any_eq_true]; refine ⟨π 2, List.mem_finRange _, ?_⟩
   dsimp only
-  simp only [Bool.and_eq_true, hne 2 0 (by decide), hne 2 1 (by decide),
-    hok 0 2, hok 2 0, hok 1 2, hok 2 1, true_and]
+  simp only [hne 2 0 (by decide), hne 2 1 (by decide),
+    hok 0 2, hok 2 0, hok 1 2, hok 2 1, Bool.true_and]
   rw [List.any_eq_true]; refine ⟨π 3, List.mem_finRange _, ?_⟩
   dsimp only
-  simp only [Bool.and_eq_true, hne 3 0 (by decide), hne 3 1 (by decide), hne 3 2 (by decide),
-    hok 0 3, hok 3 0, hok 1 3, hok 3 1, hok 2 3, hok 3 2, true_and]
+  simp only [hne 3 0 (by decide), hne 3 1 (by decide), hne 3 2 (by decide),
+    hok 0 3, hok 3 0, hok 1 3, hok 3 1, hok 2 3, hok 3 2, Bool.true_and]
   rw [List.any_eq_true]; refine ⟨π 4, List.mem_finRange _, ?_⟩
   dsimp only
-  simp only [Bool.and_eq_true, hne 4 0 (by decide), hne 4 1 (by decide), hne 4 2 (by decide), hne 4 3 (by decide),
-    hok 0 4, hok 4 0, hok 1 4, hok 4 1, hok 2 4, hok 4 2, hok 3 4, hok 4 3, and_self]
+  simp only [hne 4 0 (by decide), hne 4 1 (by decide), hne 4 2 (by decide), hne 4 3 (by decide),
+    hok 0 4, hok 4 0, hok 1 4, hok 4 1, hok 2 4, hok 4 2, hok 3 4, hok 4 3, Bool.true_and]
 
 /-- Helper: counting unordered 3-subsets `{x1, x2, x3}` whose sorted parts equal `(p1, p2, p3)`
 is at most `(multisetWeight6 p1 p2 p3 / 6) * M^3`, where `M` bounds every part size! -/
@@ -1255,19 +1242,7 @@ private def sortedTriples7 : List (Fin 7 × Fin 7 × Fin 7) :=
     ((List.finRange 7).filter (fun p2 => p1.val ≤ p2.val)).flatMap fun p2 =>
       ((List.finRange 7).filter (fun p3 => p2.val ≤ p3.val)).map fun p3 => (p1, p2, p3)
 
-private lemma sortedTriples7_nodup : sortedTriples7.Nodup := by
-  unfold sortedTriples7
-  refine List.Nodup.flatMap (List.nodup_finRange 7) (fun p1 => ?_) ?_
-  · refine List.Nodup.flatMap ((List.nodup_finRange 7).filter _) (fun p2 => ?_) ?_
-    · exact ((List.nodup_finRange 7).filter _).map (fun a b h => by injection h with _ h2; injection h2)
-    · intro a _ b _ hab z hz1 hz2
-      simp only [List.mem_map, List.mem_filter, List.mem_finRange, true_and] at hz1 hz2
-      rcases hz1 with ⟨_, _, rfl⟩; rcases hz2 with ⟨_, _, h⟩
-      injection h with _ h2; injection h2 with h2'; exact hab h2'.symm
-  · intro a _ b _ hab z hz1 hz2
-    simp only [List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_finRange, true_and] at hz1 hz2
-    rcases hz1 with ⟨_, _, _, _, rfl⟩; rcases hz2 with ⟨_, _, _, _, h⟩
-    injection h with h1 _; exact hab h1.symm
+private lemma sortedTriples7_nodup : sortedTriples7.Nodup := by decide +kernel
 
 private def compatTriples7 : Finset (Fin 7 × Fin 7 × Fin 7) :=
   (sortedTriples7.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset
@@ -1422,7 +1397,9 @@ theorem stageA_k1_multiset_bound {n : ℕ} (T : Tournament n) (part : Fin n → 
       refine check1BadCompat_of_emb π hπ_inj ?_ ?_ ?_
       · rw [hf_adj, hπ_spec 0, hπ_spec 1]; exact hT_ab
       · rw [hf_adj, hπ_spec 1, hπ_spec 0]; exact hT_ba
-      · intro i j h01 h10 hne_p
+      · intro i j
+        dsimp only
+        intro h01 h10 hne_p
         rw [hf_adj, hπ_spec i, hπ_spec j]
         have hp_eq : ∀ k : Fin 5, part' (v5 k) = (![0, 1, part' x1, part' x2, part' x3] : Fin 5 → Fin 7) k := fun k => by
           fin_cases k <;> simp [v5, hpa0, hpb1]
@@ -1586,11 +1563,18 @@ lemma prod5_distinct_lb {w : Fin 7 → ℝ} {D : ℝ} (hD : 0 ≤ D)
         Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
       have hid : ∑ i ∈ S, ∑ j ∈ S, (|1 - 7 * w i| - |1 - 7 * w j|) ^ 2 =
           2 * ((S.card : ℝ) * ∑ i ∈ S, |1 - 7 * w i| ^ 2 - (∑ i ∈ S, |1 - 7 * w i|) ^ 2) := by
-        simp_rw [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
-          ← Finset.mul_sum, ← Finset.sum_mul, sq]
+        let g : Fin 7 → ℝ := fun k => |1 - 7 * w k|
+        change ∑ i ∈ S, ∑ j ∈ S, (g i - g j) ^ 2 = 2 * ((S.card : ℝ) * ∑ i ∈ S, g i ^ 2 - (∑ i ∈ S, g i) ^ 2)
+        have hstep : ∀ i ∈ S, ∑ j ∈ S, (g i - g j) ^ 2 =
+            (S.card : ℝ) * g i ^ 2 - 2 * g i * (∑ j ∈ S, g j) + ∑ j ∈ S, g j ^ 2 := fun i _ => by
+          have hexp : ∀ j ∈ S, (g i - g j) ^ 2 = g i ^ 2 - (2 * g i) * g j + g j ^ 2 := fun j _ => by ring
+          rw [Finset.sum_congr rfl hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+              Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum]
+        rw [Finset.sum_congr rfl hstep, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+            ← Finset.mul_sum, ← Finset.sum_mul, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum]
         ring
       linarith
-    rw [hScard] at hcs
+    rw [hScard] at hcs; norm_num at hcs
     have hsq_eq : ∑ k ∈ S, |1 - 7 * w k| ^ 2 = 49 * ∑ k ∈ S, (w k - 1 / 7) ^ 2 := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
@@ -1985,7 +1969,7 @@ lemma card_dirty_rainbow5_missing_le {n : ℕ} (part : Fin n → Option (Fin 7))
         refine Finset.sum_le_sum fun e _ => Finset.sum_le_sum fun K3 hK3 => ?_
         rw [Finset.card_pi]
         have hK3c : K3.card = 3 := (Finset.mem_powersetCard.mp hK3).2
-        calc ∏ k ∈ K3, (V k).card ≤ ∏ _k ∈ K3, M := Finset.prod_le_prod (fun _ _ => Nat.zero_le _) (fun k _ => hM k)
+        calc ∏ k ∈ K3, (V k).card ≤ ∏ _k ∈ K3, M := prod_le_prod_nat K3 _ _ fun k _ => hM k
           _ = M ^ 3 := by rw [Finset.prod_const, hK3c]
     _ = ∑ e ∈ E', (CandK3 e).card * M ^ 3 := by simp [Finset.sum_const]
     _ = ∑ _e ∈ E', 4 * M ^ 3 := Finset.sum_congr rfl fun e he => by rw [hCand_card e he]
@@ -2115,9 +2099,9 @@ lemma card_5subsets_ge2_edges_le {n : ℕ} (E : Finset (Fin n × Fin n)) (Dmax :
             · rw [he1_mem] at hz; tauto
             · rw [he2_mem] at hz; tauto
           · rintro (rfl | rfl | rfl)
-            · exact ⟨e1, Or.inl rfl, (he1_mem u).mpr (Or.inl rfl)⟩
-            · exact ⟨e1, Or.inl rfl, (he1_mem o1).mpr (Or.inr rfl)⟩
-            · exact ⟨e2, Or.inr rfl, (he2_mem o2).mpr (Or.inr rfl)⟩
+            · exact ⟨e1, Or.inl rfl, (he1_mem z).mpr (Or.inl rfl)⟩
+            · exact ⟨e1, Or.inl rfl, (he1_mem z).mpr (Or.inr rfl)⟩
+            · exact ⟨e2, Or.inr rfl, (he2_mem z).mpr (Or.inr rfl)⟩
         have huo1 : u ≠ o1 := by
           dsimp [o1]; rcases hu1 with h | h
           · simp [h]; intro heq; rw [h, ← heq] at h1lt; omega
