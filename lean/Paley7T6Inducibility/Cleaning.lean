@@ -1449,10 +1449,11 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
             ((87 / 560 : ℝ) * (n : ℝ)) *
               ((((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ)) := fun k _ => by
         have hposR : (0 : ℝ) < ((VA k).card : ℝ) := Nat.cast_pos.mpr (hVA_pos k)
-        have heq : (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) =
-            ((VA k).card : ℝ) * ((((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ)) := by
-          rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hposR)]
-        rw [heq]; exact mul_le_mul_of_nonneg_right (hwA_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+        calc (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ)
+            = ((VA k).card : ℝ) * ((((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ)) := by
+                rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hposR)]
+          _ ≤ ((87 / 560 : ℝ) * (n : ℝ)) * ((((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ)) :=
+                mul_le_mul_of_nonneg_right (hwA_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       calc ∑ k ∈ Finset.univ.erase (c v), (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ)
           ≤ ∑ k ∈ Finset.univ.erase (c v), ((87 / 560 : ℝ) * (n : ℝ)) *
               ((((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ)) := Finset.sum_le_sum hpt
@@ -1923,7 +1924,8 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
     have hcR : (E_stay.card : ℝ) + (E_mov.card : ℝ) ≤ (P.badCrossOrdered : ℝ) := by exact_mod_cast hcard_le
     linarith
   have hMoved_le : (Moved.card : ℝ) ≤ (17 / 4 : ℝ) * (P.epsE : ℝ) * (n : ℝ) := by
-    have h1 : (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (P.badCrossOrdered : ℝ) := by linarith [Nat.cast_nonneg E_stay.card]
+    have h1 : (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (P.badCrossOrdered : ℝ) := by
+      linarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ (E_stay.card : ℝ))]
     rw [hea_eq_top] at h1
     nlinarith [hn_pos]
   have hBmove_le : (Bmove.card : ℝ) ≤ ((P.epsB : ℝ) + (17 / 4 : ℝ) * (P.epsE : ℝ)) * (n : ℝ) := by
@@ -1945,7 +1947,9 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
       rw [Finset.inter_comm] at h2
       have h1R : (((VA k) \ (V k)).card : ℝ) + (((VA k) ∩ (V k)).card : ℝ) = ((VA k).card : ℝ) := by exact_mod_cast h1
       have h2R : (((V k) \ (VA k)).card : ℝ) + (((VA k) ∩ (V k)).card : ℝ) = ((V k).card : ℝ) := by exact_mod_cast h2
-      rw [abs_le]; constructor <;> linarith [Nat.cast_nonneg ((VA k) \ (V k)).card, Nat.cast_nonneg ((V k) \ (VA k)).card]
+      rw [abs_le]; constructor <;>
+        linarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ (((VA k) \ (V k)).card : ℝ)),
+                  (Nat.cast_nonneg _ : (0 : ℝ) ≤ (((V k) \ (VA k)).card : ℝ))]
     have hsum_add : ∑ k : Fin 7, ((VA k) \ (V k)).card ≤ Bmove.card := by
       have hdisj : ∀ a ∈ (Finset.univ : Finset (Fin 7)), ∀ b ∈ (Finset.univ : Finset (Fin 7)), a ≠ b →
           Disjoint ((VA a) \ (V a)) ((VA b) \ (V b)) := fun a _ b _ hab => by
@@ -2072,10 +2076,11 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
           ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by
         intro k _
         have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
-        have heq : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) =
-            ((V k).card : ℝ) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by
-          rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hposR)]
-        rw [heq]; exact mul_le_mul_of_nonneg_right (hwP_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+        calc (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ)
+            = ((V k).card : ℝ) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by
+                rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hposR)]
+          _ ≤ ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) :=
+                mul_le_mul_of_nonneg_right (hwP_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       calc _ ≤ ∑ k ∈ Finset.univ.erase (c v), ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) *
               ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := Finset.sum_le_sum hpt
         _ = ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * ∑ k ∈ Finset.univ.erase (c v),
