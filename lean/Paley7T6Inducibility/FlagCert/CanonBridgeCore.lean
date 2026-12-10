@@ -1451,7 +1451,10 @@ private lemma sum_perm_obj_t6 (H : Tournament 7) :
     unfold hostT6Count
     have h1 : (List.finRange 7).foldl (fun (acc : Int) (drop : Fin 7) => if isT6Drop H drop then acc + 1 else acc) 0 =
         (List.finRange 7).foldl (fun (acc : Int) (drop : Fin 7) => acc + if isT6Drop H drop then (1 : Int) else 0) 0 := by
-      congr 1; funext acc drop; split_ifs <;> ring
+      have hf : (fun (acc : Int) (drop : Fin 7) => if isT6Drop H drop then acc + 1 else acc) =
+          (fun (acc : Int) (drop : Fin 7) => acc + if isT6Drop H drop then (1 : Int) else 0) := by
+        funext acc drop; split_ifs <;> ring
+      rw [hf]
     rw [h1, list_foldl_add, zero_add, ← List.sum_toFinset _ (List.nodup_finRange 7)]
     have htoF : (List.finRange 7).toFinset = Finset.univ := by ext x; simp
     rw [htoF]
