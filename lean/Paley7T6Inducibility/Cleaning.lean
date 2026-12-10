@@ -199,7 +199,7 @@ theorem nonP7_halfCube_le (p : Fin 7 → ℝ) (hp01 : ∀ j : Fin 7, 0 ≤ p j �
       fin_cases j <;> dsimp [mv] <;> omega
     rw [hdiv]
     dsimp [b]
-    by_cases h : 1 / 2 ≤ p j <;> simp [h]
+    by_cases h : 1 / 2 ≤ p j <;> simp only [h, ↓reduceIte, decide_true, decide_false] <;> decide
   -- Show `isP7HalfMask mv = false` from `hnot`!
   have hnot_p7 : isP7HalfMask mv = false := by
     by_contra h
@@ -237,7 +237,9 @@ theorem nonP7_halfCube_le (p : Fin 7 → ℝ) (hp01 : ∀ j : Fin 7, 0 ≤ p j �
   have h01 := hp01 (σ j)
   dsimp [halfCubeA, halfCubeB, p']
   rw [hbit']
-  cases fl <;> by_cases hge : 1 / 2 ≤ p (σ j) <;> simp [hge] <;> constructor <;> linarith
+  cases fl <;> by_cases hge : 1 / 2 ≤ p (σ j) <;>
+    simp only [hge, decide_true, decide_false, Bool.xor_false, Bool.xor_true, Bool.false_eq_true, ↓reduceIte] <;>
+    push_cast <;> constructor <;> linarith
 
 /-! ## Section 2: Unified Degree & Single-Vertex Reorientation Bounds -/
 
@@ -301,7 +303,7 @@ private lemma degT6_pass1_ub {n : ℕ} (hn : 1 ≤ n) (T : Tournament n) (P : Pa
         refine ⟨Ne.symm hne, ?_⟩
         have huv_ne : uv.1 ≠ uv.2 := fun h => hne (Option.some.inj (h1.symm.trans (h ▸ h2')))
         rw [T.total uv.2 uv.1 (Ne.symm huv_ne), P7.total _ _ (Ne.symm hne)]
-        intro heq; cases ha : T.adj uv.1 uv.2 <;> cases hb : P7.adj _ _ <;> simp [ha, hb] at heq hneA
+        intro heq; exact hneA (by rw [← Bool.not_not (T.adj uv.1 uv.2), heq, Bool.not_not])
       · intro p1 _ p2 _ h; rcases Prod.mk.inj h with ⟨h2, h1⟩; exact Prod.ext h1 h2
       · intro uv huv; rcases (Finset.mem_filter.mp huv).2 with ⟨hlt, h2⟩
         refine ⟨(uv.2, uv.1), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hlt⟩, rfl⟩
@@ -310,7 +312,7 @@ private lemma degT6_pass1_ub {n : ℕ} (hn : 1 ≤ n) (T : Tournament n) (P : Pa
         refine ⟨Ne.symm hne, ?_⟩
         have huv_ne : uv.1 ≠ uv.2 := fun h => hne (Option.some.inj (h1.symm.trans (h ▸ h2')))
         rw [T.total uv.2 uv.1 (Ne.symm huv_ne), P7.total _ _ (Ne.symm hne)]
-        intro heq; cases ha : T.adj uv.1 uv.2 <;> cases hb : P7.adj _ _ <;> simp [ha, hb] at heq hneA
+        intro heq; exact hneA (by rw [← Bool.not_not (T.adj uv.1 uv.2), heq, Bool.not_not])
     have hdisj : Disjoint E Gt := by
       rw [Finset.disjoint_left]; intro uv h1 h2
       have a1 := (Finset.mem_filter.mp h1).2.1; have a2 := (Finset.mem_filter.mp h2).2; omega
@@ -876,7 +878,8 @@ private lemma reorient_master_ineq {n : ℕ} (hn : 1 ≤ n) (T : Tournament n)
         ErrSet.card + (∑ k ∈ Finset.univ.erase r, (Clean50_other k).card) +
         (∑ x ∈ Finset.univ.erase r, ∑ y ∈ Finset.univ.erase x, (CleanRain_x x y).card) := by
       have h1 := Finset.card_le_card hT_cover
-      have h2 := Finset.card_union_le (ErrSet ∪ (Finset.univ.erase r).biUnion Clean50_other) _
+      have h2 := Finset.card_union_le (ErrSet ∪ (Finset.univ.erase r).biUnion Clean50_other)
+        ((Finset.univ.erase r).biUnion fun x => (Finset.univ.erase x).biUnion fun y => CleanRain_x x y)
       have h3 := Finset.card_union_le ErrSet ((Finset.univ.erase r).biUnion Clean50_other)
       have h4 : ((Finset.univ.erase r).biUnion Clean50_other).card ≤ ∑ k ∈ Finset.univ.erase r, (Clean50_other k).card :=
         Finset.card_biUnion_le
@@ -1205,680 +1208,21 @@ private lemma reorient_master_ineq {n : ℕ} (hn : 1 ≤ n) (T : Tournament n)
     field_simp [ne_of_gt hn5_pos]
   nlinarith
 
-/-! ## Section 3: Main Cleaning Theorem (`extremal_is_clean_P7_blowup`) -/
-
-set_option maxHeartbeats 4000000 in
-/-- **Main Quantitative Stability-to-Exact Cleaning Theorem for `T₆(P₇)`**:
-For every `n ≥ N0_flag` (`10^15`), any extremal tournament `T` on `Fin n` satisfying
-`n^6 + 24 * N0_flag * n^5 < 16806 * countT6 T` and `∀ v, 6 * n^5 < 16806 * degT6 T v`
-is a clean `P₇` blow-up `part : Fin n → Fin 7` with every part fiber strictly smaller than `n`! -/
-theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T : Tournament n)
+set_option maxHeartbeats 2400000 in
+private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournament n)
+    (c : Fin n → Fin 7)
     (hmax : ∀ T' : Tournament n, countT6 T' ≤ countT6 T)
-    (hgt : n ^ 6 + 24 * FlagCert.N0_flag * n ^ 5 < 16806 * countT6 T)
-    (hdeg : ∀ v : Fin n, 6 * n ^ 5 < 16806 * degT6 T v) :
-    ∃ part : Fin n → Fin 7, IsCleanP7Blowup T part ∧ ∀ i : Fin 7, (partFiber part i).card < n := by
-  have hn1 : 1 ≤ n := le_trans (by unfold N0_flag; norm_num) hn
+    (hbal_A : ∑ k : Fin 7, (((partFiber c k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2)
+    (hwA_bounds : ∀ k : Fin 7, (73 / 560 : ℝ) * (n : ℝ) ≤ ((partFiber c k).card : ℝ) ∧
+      ((partFiber c k).card : ℝ) ≤ (87 / 560 : ℝ) * (n : ℝ))
+    (hVA_pos : ∀ k : Fin 7, 0 < (partFiber c k).card)
+    (hdmax_init : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ (1 / 5 : ℝ) * (n : ℝ))
+    (hdk_init : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
+      (((partFiber c k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((partFiber c k).card : ℝ) ≤ 13 / 25)
+    (hea_A : (2 * (badEdges T c).card : ℝ) ≤ (1 / 2000 : ℝ) * (n : ℝ) ^ 2) :
+    IsCleanP7Blowup T c ∧ ∀ i : Fin 7, (partFiber c i).card < n := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn1
-  have hn_big : (1000000000000000 : ℝ) ≤ (n : ℝ) := by
-    have : (1000000000000000 : ℕ) ≤ n := by unfold N0_flag at hn; norm_num at hn; exact hn
-    exact_mod_cast this
-  -- Step 0: Invoke Order-7 Flag-Algebra Stability (`exists_stable_T11_seed`)!
-  have hdens : 120 * Nat.choose n 6 ≤ 2801 * countT6 T := by
-    have hdesc := Nat.descFactorial_eq_factorial_mul_choose n 6
-    have hle := Nat.descFactorial_le_pow n 6
-    have hf : Nat.factorial 6 = 720 := by decide
-    rw [hf] at hdesc
-    omega
-  rcases exists_stable_T11_seed hn T hdens with ⟨P, hstab⟩
-  have hstabR : 20 * (P.epsB : ℝ) + 120 * (P.epsE : ℝ) + 200 * (P.bal : ℝ) ≤ 1 / 40 := by
-    have h : ((20 * P.epsB + 120 * P.epsE + 200 * P.bal : ℚ) : ℝ) ≤ ((1 / 40 : ℚ) : ℝ) := by exact_mod_cast hstab
-    push_cast at h; exact h
-  have heb_eq_top : (P.badSet.card : ℝ) = (P.epsB : ℝ) * (n : ℝ) := by
-    unfold PartitionStats.epsB; push_cast; exact (div_mul_cancel₀ _ (ne_of_gt hn_pos)).symm
-  have hea_eq_top : (P.badCrossOrdered : ℝ) = (P.epsE : ℝ) * (n : ℝ) ^ 2 := by
-    unfold PartitionStats.epsE; push_cast; exact (div_mul_cancel₀ _ (ne_of_gt (pow_pos hn_pos 2))).symm
-  have heb_nn : (0 : ℝ) ≤ (P.epsB : ℝ) := by unfold PartitionStats.epsB; positivity
-  have hea_nn : (0 : ℝ) ≤ (P.epsE : ℝ) := by unfold PartitionStats.epsE; positivity
-  have hbal_nn : (0 : ℝ) ≤ (P.bal : ℝ) := by
-    unfold PartitionStats.bal; push_cast; exact Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have heb_le : (P.epsB : ℝ) ≤ 1 / 800 := by linarith
-  have hea_le : (P.epsE : ℝ) ≤ 1 / 4800 := by linarith
-  have hbal_le : (P.bal : ℝ) ≤ (1 / 89 : ℝ) ^ 2 := by
-    have : (P.bal : ℝ) ≤ 1 / 8000 := by linarith
-    have : (1 / 8000 : ℝ) ≤ (1 / 89 : ℝ) ^ 2 := by norm_num
-    linarith
-  let V (k : Fin 7) := P.goodFiber k
-  have hV_disj : ∀ a b : Fin 7, a ≠ b → Disjoint (V a) (V b) := fun a b hab => by
-    rw [Finset.disjoint_left]; intro u h1 h2
-    exact hab (Option.some.inj ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2))
-  have hwP_bounds : ∀ k : Fin 7, (1 / 7 - 1 / 89 : ℝ) * (n : ℝ) ≤ ((V k).card : ℝ) ∧
-      ((V k).card : ℝ) ≤ (1 / 7 + 1 / 89 : ℝ) * (n : ℝ) := fun k => by
-    have hsq : (((V k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 89 : ℝ) ^ 2 := by
-      have heq : (P.bal : ℝ) = ∑ j : Fin 7, (((V j).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 := by
-        unfold PartitionStats.bal; push_cast
-        refine Finset.sum_congr rfl fun j _ => ?_; simp [PartitionStats.w, V]
-      rw [heq] at hbal_le
-      exact le_trans (Finset.single_le_sum (f := fun j : Fin 7 => (((V j).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ k)) hbal_le
-    have habs : -(1 / 89 : ℝ) ≤ ((V k).card : ℝ) / (n : ℝ) - 1 / 7 ∧
-        ((V k).card : ℝ) / (n : ℝ) - 1 / 7 ≤ 1 / 89 := by
-      constructor <;> nlinarith [sq_nonneg (((V k).card : ℝ) / (n : ℝ) - 1 / 7 + 1 / 89),
-                                 sq_nonneg (((V k).card : ℝ) / (n : ℝ) - 1 / 7 - 1 / 89)]
-    have hmul : (((V k).card : ℝ) / (n : ℝ)) * (n : ℝ) = ((V k).card : ℝ) := div_mul_cancel₀ _ (ne_of_gt hn_pos)
-    constructor <;> nlinarith
-  have hV_pos : ∀ k : Fin 7, 0 < (V k).card := fun k => by
-    have : (0 : ℝ) < ((V k).card : ℝ) := by linarith [(hwP_bounds k).1]
-    exact Nat.cast_pos.mp this
-  -- Step 1 (Pass-1): Every vertex `v ∈ Fin n` lies in a `P₇`-corner half-cube `[0, 1/2]^6`!
-  have hex_corner : ∀ v : Fin n, ∃ r : Fin 7, ∀ k : Fin 7, k ≠ r →
-      (((V k).filter (fun u => T.adj v u ≠ P7.adj r k)).card : ℝ) / ((V k).card : ℝ) ≤ 1 / 2 := by
-    intro v
-    by_contra hnone
-    have hnot : ¬ ∃ r : Fin 7, ∀ k : Fin 7, k ≠ r →
-        (P7.adj r k = true → 1 / 2 ≤ pOutOf T V v k) ∧ (P7.adj r k = false → pOutOf T V v k ≤ 1 / 2) := by
-      rintro ⟨r, hr⟩; apply hnone; refine ⟨r, fun k hkr => ?_⟩
-      have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
-      have hdisjF : Disjoint ((V k).filter (fun u => T.adj v u = true))
-          ((V k).filter (fun u => T.adj v u = false)) := by
-        rw [Finset.disjoint_left]; intro u h1 h2
-        have a1 := (Finset.mem_filter.mp h1).2; have a2 := (Finset.mem_filter.mp h2).2; rw [a1] at a2; simp at a2
-      have hunionF : (V k).filter (fun u => T.adj v u = true) ∪ (V k).filter (fun u => T.adj v u = false) = V k := by
-        ext u; simp only [Finset.mem_union, Finset.mem_filter]
-        constructor
-        · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-        · intro h; cases ha : T.adj v u <;> [exact Or.inr ⟨h, rfl⟩; exact Or.inl ⟨h, rfl⟩]
-      have hsumF : (((V k).filter (fun u => T.adj v u = true)).card : ℝ) +
-          (((V k).filter (fun u => T.adj v u = false)).card : ℝ) = ((V k).card : ℝ) := by
-        exact_mod_cast (by rw [← Finset.card_union_of_disjoint hdisjF, hunionF])
-      cases hdir : P7.adj r k
-      · have hle := (hr k hkr).2 hdir
-        have hfeq : (V k).filter (fun u => T.adj v u ≠ false) = (V k).filter (fun u => T.adj v u = true) := by
-          ext u; simp only [Finset.mem_filter]; cases T.adj v u <;> simp
-        simpa [hfeq, pOutOf] using hle
-      · have hge := (hr k hkr).1 hdir
-        have hfeq : (V k).filter (fun u => T.adj v u ≠ true) = (V k).filter (fun u => T.adj v u = false) := by
-          ext u; simp only [Finset.mem_filter]; cases T.adj v u <;> simp
-        rw [hfeq]; unfold pOutOf at hge; rw [div_le_iff₀ hposR]; rw [le_div_iff₀ hposR] at hge; linarith
-    have hpf_le : polyFull (pOutOf T V v) ≤ 7 / 2 :=
-      nonP7_halfCube_le (pOutOf T V v) (fun j => pOutOf_bounds T V v j) hnot
-    have hub := degT6_pass1_ub hn1 T P hbal_le v
-    have hdegR : 6 * (n : ℝ) ^ 5 < 16806 * (degT6 T v : ℝ) := by exact_mod_cast hdeg v
-    have h75 : (7 : ℝ) ^ 5 = 16807 := by norm_num
-    have hn5 : (0 : ℝ) < (n : ℝ) ^ 5 := pow_pos hn_pos 5
-    have hnum : (6 / 5 : ℝ) * (7 / 2 : ℝ) + (7 / 120 : ℝ) * (87 / 80 : ℝ) ^ 5 +
-        (16807 / 24 : ℝ) * (1 / 800 : ℝ) + (16807 / 12 : ℝ) * (1 / 4800 : ℝ) < 6 := by norm_num
-    nlinarith
-  -- Choose `c : Fin n → Fin 7` from `hex_corner`!
-  let c : Fin n → Fin 7 := fun v => (hex_corner v).choose
-  have hc_half : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
-      (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) ≤ 1 / 2 :=
-    fun v => (hex_corner v).choose_spec
-  -- Step 2 (Orig-P Cube `[0, 1/2]`, `slope = 1`): For EVERY `v : Fin n`, `∑_{k ≠ c v} d_k^P(v) ≤ 6 / 5`!
-  have hP_sum_d : ∀ v : Fin n,
-      (∑ k ∈ Finset.univ.erase (c v),
-        (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) ≤ 6 / 5 := by
-    intro v
-    let EP : Finset (Fin n × Fin n) := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
-      uv.1.val < uv.2.val ∧
-      match P.part uv.1, P.part uv.2 with
-      | some a, some b => a ≠ b ∧ T.adj uv.1 uv.2 ≠ P7.adj a b
-      | _, _ => false
-    have hEP_spec : ∀ e : Fin n × Fin n, e ∈ EP ↔
-        e.1.val < e.2.val ∧ match P.part e.1, P.part e.2 with
-        | some a, some b => a ≠ b ∧ T.adj e.1 e.2 ≠ P7.adj a b | _, _ => false := fun e => by
-      simp [EP]
-    have hEP_card2 : 2 * EP.card = P.badCrossOrdered := by
-      let All := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
-        match P.part uv.1, P.part uv.2 with
-        | some a, some b => a ≠ b ∧ T.adj uv.1 uv.2 ≠ P7.adj a b | _, _ => false
-      let Gt := All.filter fun uv => uv.2.val < uv.1.val
-      have hGt_eq : Gt.card = EP.card := by
-        refine Finset.card_bij (fun uv _ => (uv.2, uv.1)) ?_ ?_ ?_
-        · intro uv huv; rcases Finset.mem_filter.mp huv with ⟨hA, hlt⟩
-          have h2 := (Finset.mem_filter.mp hA).2
-          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, ?_⟩
-          cases h1 : P.part uv.1 <;> cases h2' : P.part uv.2 <;> simp [h1, h2'] at h2 ⊢
-          rcases h2 with ⟨hne, hneA⟩; refine ⟨Ne.symm hne, ?_⟩
-          have huv_ne : uv.1 ≠ uv.2 := fun h => hne (Option.some.inj (h1.symm.trans (h ▸ h2')))
-          rw [T.total uv.2 uv.1 (Ne.symm huv_ne), P7.total _ _ (Ne.symm hne)]
-          intro heq; cases ha : T.adj uv.1 uv.2 <;> cases hb : P7.adj _ _ <;> simp [ha, hb] at heq hneA
-        · intro p1 _ p2 _ h; rcases Prod.mk.inj h with ⟨h2, h1⟩; exact Prod.ext h1 h2
-        · intro uv huv; rcases (Finset.mem_filter.mp huv).2 with ⟨hlt, h2⟩
-          refine ⟨(uv.2, uv.1), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hlt⟩, rfl⟩
-          cases h1 : P.part uv.1 <;> cases h2' : P.part uv.2 <;> simp [h1, h2'] at h2 ⊢
-          rcases h2 with ⟨hne, hneA⟩; refine ⟨Ne.symm hne, ?_⟩
-          have huv_ne : uv.1 ≠ uv.2 := fun h => hne (Option.some.inj (h1.symm.trans (h ▸ h2')))
-          rw [T.total uv.2 uv.1 (Ne.symm huv_ne), P7.total _ _ (Ne.symm hne)]
-          intro heq; cases ha : T.adj uv.1 uv.2 <;> cases hb : P7.adj _ _ <;> simp [ha, hb] at heq hneA
-      have hdisj : Disjoint EP Gt := by
-        rw [Finset.disjoint_left]; intro uv h1 h2; have a1 := (Finset.mem_filter.mp h1).2.1; have a2 := (Finset.mem_filter.mp h2).2; omega
-      have hunion : EP ∪ Gt = All := by
-        ext uv; simp only [EP, Gt, All, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-        constructor
-        · rintro (⟨_, h⟩ | ⟨h, _⟩) <;> exact h
-        · intro h
-          have hne : uv.1.val ≠ uv.2.val := fun heq => by
-            have : uv.1 = uv.2 := Fin.ext heq; rw [this] at h; cases h1 : P.part uv.2 <;> simp [h1] at h
-          rcases lt_or_gt_of_ne hne with hlt | hgt
-          · exact Or.inl ⟨hlt, h⟩
-          · exact Or.inr ⟨h, hgt⟩
-      have hc := Finset.card_union_of_disjoint hdisj
-      have hAll : All.card = P.badCrossOrdered := by unfold PartitionStats.badCrossOrdered; congr 1
-      rw [hunion, hGt_eq, hAll] at hc; omega
-    have hErrT : ((((Finset.univ.erase v).powersetCard 5).filter fun S =>
-        T.Induces T6P7 (insert v S) ∧
-        ((∃ u ∈ S, P.part u = none) ∨ (∃ e ∈ EP, e.1 ∈ S ∧ e.2 ∈ S))).card : ℝ) ≤
-        ((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5 := by
-      let DB := ((Finset.univ : Finset (Fin n)).powersetCard 5).filter fun S => (S ∩ P.badSet).Nonempty
-      let DE := ((Finset.univ : Finset (Fin n)).powersetCard 5).filter fun S => ∃ e ∈ EP, e.1 ∈ S ∧ e.2 ∈ S ∧ e.1 ≠ e.2
-      have hsub : (((Finset.univ.erase v).powersetCard 5).filter fun S =>
-          T.Induces T6P7 (insert v S) ∧ ((∃ u ∈ S, P.part u = none) ∨ (∃ e ∈ EP, e.1 ∈ S ∧ e.2 ∈ S))) ⊆ DB ∪ DE := by
-        intro S hS; rcases Finset.mem_filter.mp hS with ⟨hSP, _, hB | hE⟩
-        · rcases hB with ⟨u, huS, hup⟩
-          exact Finset.mem_union_left _ (Finset.mem_filter.mpr
-            ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp hSP).2⟩,
-             u, Finset.mem_inter.mpr ⟨huS, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hup⟩⟩⟩)
-        · rcases hE with ⟨e, he, h1, h2⟩
-          have hne : e.1 ≠ e.2 := fun h => by have := (Finset.mem_filter.mp he).2.1; rw [h] at this; omega
-          exact Finset.mem_union_right _ (Finset.mem_filter.mpr
-            ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp hSP).2⟩, e, he, h1, h2, hne⟩)
-      have hc1 : ((((Finset.univ.erase v).powersetCard 5).filter fun S =>
-          T.Induces T6P7 (insert v S) ∧ ((∃ u ∈ S, P.part u = none) ∨ (∃ e ∈ EP, e.1 ∈ S ∧ e.2 ∈ S))).card : ℝ) ≤
-          (DB.card : ℝ) + (DE.card : ℝ) := by
-        exact_mod_cast le_trans (Finset.card_le_card hsub) (Finset.card_union_le DB DE)
-      have hDB_le : 24 * (DB.card : ℝ) ≤ (P.epsB : ℝ) * (n : ℝ) ^ 5 := by
-        have h := (by exact_mod_cast card_5subsets_touching_set P.badSet : 24 * (DB.card : ℝ) ≤ (P.badSet.card : ℝ) * (n : ℝ) ^ 4)
-        have heq : (P.badSet.card : ℝ) * (n : ℝ) ^ 4 = (P.epsB : ℝ) * (n : ℝ) ^ 5 := by rw [heb_eq_top]; ring
-        linarith
-      have hDE_le : 12 * (DE.card : ℝ) ≤ (P.epsE : ℝ) * (n : ℝ) ^ 5 := by
-        have h := (by exact_mod_cast card_5subsets_containing_edge EP : 6 * (DE.card : ℝ) ≤ (EP.card : ℝ) * (n : ℝ) ^ 3)
-        have h2 : 2 * (EP.card : ℝ) = (P.badCrossOrdered : ℝ) := by exact_mod_cast hEP_card2
-        have h2n : 2 * (EP.card : ℝ) * (n : ℝ) ^ 3 = (P.badCrossOrdered : ℝ) * (n : ℝ) ^ 3 := by rw [← h2]
-        have heq : (P.badCrossOrdered : ℝ) * (n : ℝ) ^ 3 = (P.epsE : ℝ) * (n : ℝ) ^ 5 := by rw [hea_eq_top]; ring
-        linarith
-      linarith
-    have hbal80 : ∑ k : Fin 7, (((Finset.univ.filter (fun u : Fin n => P.part u = some k)).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2 := by
-      have heq : (P.bal : ℝ) = ∑ k : Fin 7, (((V k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 := by
-        unfold PartitionStats.bal; push_cast
-        refine Finset.sum_congr rfl fun j _ => ?_; simp [PartitionStats.w, V]
-      have h89 : (1 / 89 : ℝ) ^ 2 ≤ (1 / 80 : ℝ) ^ 2 := by norm_num
-      change ∑ k : Fin 7, (((V k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2
-      linarith
-    have hmaster := reorient_master_ineq hn1 T P.part v (c v) (hmax _) hbal80 EP hEP_spec
-      (((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) hErrT
-    let q : Fin 7 → ℝ := fun k =>
-      if k = 0 then pOutOf T V v (c v)
-      else (((V (p7Shift (c v) k)).filter (fun u => T.adj v u ≠ P7.adj (c v) (p7Shift (c v) k))).card : ℝ) /
-        ((V (p7Shift (c v) k)).card : ℝ)
-    have hcube := cubeSlope_half q (by simpa [q] using pOutOf_bounds T V v (c v)) (fun k hk0 => by
-      simp only [q, hk0, ↓reduceIte]
-      have hne : p7Shift (c v) k ≠ c v := fun h => hk0 ((p7Shift (c v)).injective (h.trans (p7Shift_zero (c v)).symm))
-      exact ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _), hc_half v (p7Shift (c v) k) hne⟩)
-    unfold cubeSlopeObj at hcube
-    -- Bound `M ≤ (1/7 + 1/89)*n`, `EP.card ≤ (1/2)*ea*n^2`, and `6*n^4 / n^5 ≤ 6 / 10^15`!
-    let M : ℕ := (Finset.univ : Finset (Fin 7)).sup (fun k => (V k).card)
-    change 0 ≤ (6 / 5 : ℝ) * (polyFull (corner0ToP q) - polyX0 (corner0ToP q)) -
-        (4 / 5 : ℝ) * (6 - polyX0 (corner0ToP q)) +
-        (1 / 6 : ℝ) * (∑ k ∈ Finset.univ.erase (0 : Fin 7), (q k) ^ 2) +
-        (7 : ℝ) ^ 5 * ((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) + 4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
-          (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5 at hmaster
-    have hM_le : (M : ℝ) ≤ (1 / 7 + 1 / 89 : ℝ) * (n : ℝ) := by
-      rcases Finset.exists_mem_eq_sup Finset.univ ⟨0, Finset.mem_univ 0⟩ (fun k => (V k).card) with ⟨k, _, hk⟩
-      dsimp only [M]; rw [hk]; exact (hwP_bounds k).2
-    have hEP_R : (EP.card : ℝ) = (P.epsE : ℝ) * (n : ℝ) ^ 2 / 2 := by
-      have h2 : 2 * (EP.card : ℝ) = (P.badCrossOrdered : ℝ) := by exact_mod_cast hEP_card2
-      linarith [hea_eq_top]
-    have hM3 : (M : ℝ) ^ 3 ≤ ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) ^ 3 := pow_le_pow_left₀ (Nat.cast_nonneg M) hM_le 3
-    have hEM3 : 4 * (EP.card : ℝ) * (M : ℝ) ^ 3 ≤ 2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 * (n : ℝ) ^ 5 := by
-      rw [hEP_R]
-      have h1 : 4 * ((P.epsE : ℝ) * (n : ℝ) ^ 2 / 2) * (M : ℝ) ^ 3 ≤
-          4 * ((P.epsE : ℝ) * (n : ℝ) ^ 2 / 2) * ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) ^ 3 := by gcongr
-      linarith [show 4 * ((P.epsE : ℝ) * (n : ℝ) ^ 2 / 2) * ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) ^ 3 =
-        2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 * (n : ℝ) ^ 5 by ring]
-    have hpert : (if P.part v = some (c v) ∨ P.part v = none then (0 : ℝ) else 6 * (n : ℝ) ^ 4) ≤ 6 * (n : ℝ) ^ 4 := by
-      split_ifs
-      · positivity
-      · exact le_refl _
-    have h6n : 6 * (n : ℝ) ^ 4 / (n : ℝ) ^ 5 ≤ 6 / 1000000000000000 := by
-      have h1 : 6 * (n : ℝ) ^ 4 / (n : ℝ) ^ 5 = 6 / (n : ℝ) := by field_simp [ne_of_gt hn_pos]
-      rw [h1]; exact div_le_div_of_nonneg_left (by norm_num) (by norm_num) hn_big
-    have hsum_eq : ∑ k ∈ Finset.univ.erase (0 : Fin 7), q k =
-        ∑ k ∈ Finset.univ.erase (c v),
-          (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) := by
-      have himg : (Finset.univ.erase (0 : Fin 7)).image (p7Shift (c v)) = Finset.univ.erase (c v) := by
-        ext z; simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true]
-        constructor
-        · rintro ⟨k, hk0, rfl⟩; exact fun h => hk0 ((p7Shift (c v)).injective (h.trans (p7Shift_zero (c v)).symm))
-        · intro hzr; exact ⟨(p7Shift (c v)).symm z, fun h => hzr (by rw [← (p7Shift (c v)).apply_symm_apply z, h, p7Shift_zero]), (p7Shift (c v)).apply_symm_apply z⟩
-      rw [← himg, Finset.sum_image (fun _ _ _ _ h => (p7Shift (c v)).injective h)]
-      refine Finset.sum_congr rfl fun k hk => by simp [q, (Finset.mem_erase.mp hk).1]
-    have hn5_pos : (0 : ℝ) < (n : ℝ) ^ 5 := pow_pos hn_pos 5
-    have hdiv_ub : (7 : ℝ) ^ 5 * ((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) +
-        4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
-        (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5 ≤ 6 / 5 := by
-      have h1 : ((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) + 4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
-          (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5 ≤
-          (P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12 + 2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 + 6 / 1000000000000000 := by
-        rw [add_div, add_div]
-        have ha : (((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) / (n : ℝ) ^ 5 = (P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12 :=
-          mul_div_cancel_right₀ _ (ne_of_gt hn5_pos)
-        have hb : 4 * (EP.card : ℝ) * (M : ℝ) ^ 3 / (n : ℝ) ^ 5 ≤ 2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 := by
-          rw [div_le_iff₀ hn5_pos]; exact hEM3
-        have hc' : (if P.part v = some (c v) ∨ P.part v = none then (0 : ℝ) else 6 * (n : ℝ) ^ 4) / (n : ℝ) ^ 5 ≤ 6 / 1000000000000000 :=
-          le_trans (div_le_div_of_nonneg_right hpert (le_of_lt hn5_pos)) h6n
-        linarith
-      have hnum : (7 : ℝ) ^ 5 * ((1 / 800 : ℝ) / 24 + (1 / 4800 : ℝ) / 12 +
-          2 * (1 / 4800 : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 + 6 / 1000000000000000) ≤ 6 / 5 := by norm_num
-      have hmono : (P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12 + 2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 ≤
-          (1 / 800 : ℝ) / 24 + (1 / 4800 : ℝ) / 12 + 2 * (1 / 4800 : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 := by
-        have hpos3 : (0 : ℝ) ≤ (1 / 7 + 1 / 89 : ℝ) ^ 3 := by positivity
-        nlinarith
-      have hmul_div : (7 : ℝ) ^ 5 * ((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) +
-          4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
-          (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5 =
-          (7 : ℝ) ^ 5 * (((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) +
-            4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
-            (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5) := by ring
-      rw [hmul_div]; nlinarith
-    rw [← hsum_eq]; linarith
-  -- Step 3 (Absorb `B` and moved vertices into `c : Fin n → Fin 7`, creating total partition `A` with `B_A = ∅`)!
-  let Moved : Finset (Fin n) := Finset.univ.filter fun v => (P.part v).isSome ∧ P.part v ≠ some (c v)
-  let Bmove : Finset (Fin n) := P.badSet ∪ Moved
-  -- In `P₇`, any two distinct vertices `i ≠ r` disagree on 3 of the other 5 vertices!
-  have hP7_disagree3 : ∀ i r : Fin 7, i ≠ r →
-      (((Finset.univ.erase i).erase r).filter (fun k => P7.adj i k ≠ P7.adj r k)).card = 3 := by
-    decide +kernel
-  -- Every moved vertex `v ∈ Moved` (`P.part v = some i`, `c v = r ≠ i`) has at least `(9/5) * (1/7 - 1/89) * n`
-  -- bad crossing neighbors in `V \ B` under `P`!
-  have hMoved_deg : ∀ v ∈ Moved,
-      (((Finset.univ : Finset (Fin n)).filter fun u =>
-        match P.part v, P.part u with
-        | some i, some k => i ≠ k ∧ T.adj v u ≠ P7.adj i k
-        | _, _ => false).card : ℝ) ≥ (4 / 17 : ℝ) * (n : ℝ) := by
-    intro v hvM
-    rcases (Finset.mem_filter.mp hvM).2 with ⟨hsome, hne_c⟩
-    rcases Option.isSome_iff_exists.mp hsome with ⟨i, hpi⟩
-    have hir : i ≠ c v := fun h => hne_c (by rw [hpi, h])
-    let Sdiff := ((Finset.univ.erase i).erase (c v)).filter (fun k => P7.adj i k ≠ P7.adj (c v) k)
-    have hSdiff_card : Sdiff.card = 3 := hP7_disagree3 i (c v) hir
-    let BadP := (Finset.univ : Finset (Fin n)).filter fun u =>
-      match P.part v, P.part u with
-      | some a, some b => a ≠ b ∧ T.adj v u ≠ P7.adj a b
-      | _, _ => false
-    have hsub : Sdiff.biUnion (fun k => (V k).filter (fun u => T.adj v u = P7.adj (c v) k)) ⊆ BadP := by
-      intro u hu
-      rcases Finset.mem_biUnion.mp hu with ⟨k, hkS, huF⟩
-      rcases Finset.mem_filter.mp huF with ⟨huV, huadj⟩
-      have hpk : P.part u = some k := (Finset.mem_filter.mp huV).2
-      have hki : k ≠ i := (Finset.mem_erase.mp (Finset.erase_subset (c v) _ (Finset.mem_filter.mp hkS).1)).1
-      have hdis : P7.adj i k ≠ P7.adj (c v) k := (Finset.mem_filter.mp hkS).2
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      simp only [hpi, hpk, Ne.symm hki, true_and, huadj]; exact Ne.symm hdis
-    have hdisj : ∀ a ∈ Sdiff, ∀ b ∈ Sdiff, a ≠ b →
-        Disjoint ((V a).filter (fun u => T.adj v u = P7.adj (c v) a))
-                 ((V b).filter (fun u => T.adj v u = P7.adj (c v) b)) :=
-      fun a _ b _ hab => Disjoint.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _) (hV_disj a b hab)
-    have hcard_ge : (∑ k ∈ Sdiff, (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ)) ≤ (BadP.card : ℝ) := by
-      have hc := Finset.card_le_card hsub
-      rw [Finset.card_biUnion hdisj] at hc
-      exact_mod_cast hc
-    -- For each `k ∈ Sdiff`: `|V k ∩ {T.adj v u = P7(c v, k)}| = (1 - d_k^P(v)) * |V k| ≥ (1 - d_k^P(v)) * (1/7 - 1/89) * n`!
-    have heach_k : ∀ k ∈ Sdiff,
-        (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ) ≥
-          (1 - (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) *
-            ((1 / 7 - 1 / 89 : ℝ) * (n : ℝ)) := by
-      intro k _
-      have hdisjF : Disjoint ((V k).filter (fun u => T.adj v u = P7.adj (c v) k))
-          ((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)) := by
-        rw [Finset.disjoint_left]; intro u h1 h2; exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
-      have hunionF : (V k).filter (fun u => T.adj v u = P7.adj (c v) k) ∪
-          (V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k) = V k := by
-        ext u; simp only [Finset.mem_union, Finset.mem_filter]; tauto
-      have hsumF : (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ) +
-          (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) = ((V k).card : ℝ) := by
-        exact_mod_cast (by rw [← Finset.card_union_of_disjoint hdisjF, hunionF])
-      have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
-      have hfac_nn : 0 ≤ 1 - (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) := by
-        have hle : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤ ((V k).card : ℝ) := by linarith [Nat.cast_nonneg ((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card]
-        rw [sub_nonneg, div_le_one hposR]; exact hle
-      have heq : (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ) =
-          (1 - (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) * ((V k).card : ℝ) := by
-        field_simp [ne_of_gt hposR]; linarith
-      rw [heq]; exact mul_le_mul_of_nonneg_left (hwP_bounds k).1 hfac_nn
-    have hsum_d_le : ∑ k ∈ Sdiff, (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) ≤ 6 / 5 :=
-      le_trans (Finset.sum_le_sum_of_subset_of_nonneg (fun k hk => Finset.mem_erase.mpr
-        ⟨(Finset.mem_erase.mp (Finset.mem_filter.mp hk).1).1, Finset.mem_univ _⟩) (fun _ _ _ => div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))) (hP_sum_d v)
-    have hsum_ge := Finset.sum_le_sum heach_k
-    rw [← Finset.sum_mul, Finset.sum_sub_distrib, Finset.sum_const, hSdiff_card, nsmul_eq_mul] at hsum_ge
-    push_cast at hsum_ge
-    have hnum : (4 / 17 : ℝ) ≤ (3 - 6 / 5 : ℝ) * (1 / 7 - 1 / 89 : ℝ) := by norm_num
-    change (BadP.card : ℝ) ≥ (4 / 17 : ℝ) * (n : ℝ)
-    nlinarith
-  -- Deduce `|Moved| / n ≤ (17 / 4) * ea_P` AND `|E_stay| + (4/17)*|Moved|*n ≤ P.badCrossOrdered`!
-  let E_stay := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
-    uv.1 ∉ Bmove ∧ uv.2 ∉ Bmove ∧
-    match P.part uv.1, P.part uv.2 with
-    | some a, some b => a ≠ b ∧ T.adj uv.1 uv.2 ≠ P7.adj a b
-    | _, _ => false
-  have hStay_Mov : (E_stay.card : ℝ) + (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (P.badCrossOrdered : ℝ) := by
-    let E_all := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
-      match P.part uv.1, P.part uv.2 with
-      | some a, some b => a ≠ b ∧ T.adj uv.1 uv.2 ≠ P7.adj a b
-      | _, _ => false
-    let E_mov := E_all.filter fun uv => uv.1 ∈ Moved
-    have hdisj_SM : Disjoint E_stay E_mov := by
-      rw [Finset.disjoint_left]; intro uv h1 h2
-      exact (Finset.mem_filter.mp h1).2.1 (Finset.mem_union_right _ (Finset.mem_filter.mp h2).2)
-    have hsub_SM : E_stay ∪ E_mov ⊆ E_all :=
-      Finset.union_subset (fun uv huv => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp huv).2.2.2⟩) (Finset.filter_subset _ _)
-    have hcard_le : E_stay.card + E_mov.card ≤ E_all.card := by
-      rw [← Finset.card_union_of_disjoint hdisj_SM]; exact Finset.card_le_card hsub_SM
-    have hEmov_eq : E_mov.card = ∑ v ∈ Moved, ((Finset.univ : Finset (Fin n)).filter fun u =>
-        match P.part v, P.part u with
-        | some i, some k => i ≠ k ∧ T.adj v u ≠ P7.adj i k | _, _ => false).card := by
-      rw [← Finset.sum_fiberwise_of_maps_to (g := Prod.fst) (t := Moved) (fun uv huv => (Finset.mem_filter.mp huv).2)]
-      refine Finset.sum_congr rfl fun v hv => ?_
-      refine Finset.card_bij (fun uv _ => uv.2) ?_ ?_ ?_
-      · intro uv huv; rcases Finset.mem_filter.mp huv with ⟨hM, rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp (Finset.mem_filter.mp hM).1).2⟩
-      · intro p1 hp1 p2 hp2 h2; exact Prod.ext ((Finset.mem_filter.mp hp1).2.trans (Finset.mem_filter.mp hp2).2.symm) h2
-      · intro u hu; exact ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
-          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩, hv⟩, rfl⟩, rfl⟩
-    have hEmov_ge : (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (E_mov.card : ℝ) := by
-      rw [hEmov_eq, Nat.cast_sum]
-      calc (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ)
-          = ∑ _v ∈ Moved, (4 / 17 : ℝ) * (n : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul]; ring
-        _ ≤ _ := Finset.sum_le_sum hMoved_deg
-    have hEall_eq : E_all.card = P.badCrossOrdered := by unfold PartitionStats.badCrossOrdered; congr 1
-    rw [hEall_eq] at hcard_le
-    have hcR : (E_stay.card : ℝ) + (E_mov.card : ℝ) ≤ (P.badCrossOrdered : ℝ) := by exact_mod_cast hcard_le
-    linarith
-  have hMoved_le : (Moved.card : ℝ) ≤ (17 / 4 : ℝ) * (P.epsE : ℝ) * (n : ℝ) := by
-    have h1 : (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (P.badCrossOrdered : ℝ) := by linarith [Nat.cast_nonneg E_stay.card]
-    rw [hea_eq_top] at h1
-    nlinarith [hn_pos]
-  have hBmove_le : (Bmove.card : ℝ) ≤ ((P.epsB : ℝ) + (17 / 4 : ℝ) * (P.epsE : ℝ)) * (n : ℝ) := by
-    have hu : (Bmove.card : ℝ) ≤ (P.badSet.card : ℝ) + (Moved.card : ℝ) := by exact_mod_cast Finset.card_union_le P.badSet Moved
-    linarith [heb_eq_top]
-  -- Now define the total partition `A` (`partA := c`, fibers `VA k := partFiber c k`) and verify its 4 invariants:
-  --   (A1) `bal_A ≤ (1 / 80)^2`,
-  --   (A2) `∀ v, |badNeighOf T c v| ≤ (1 / 5) * n`,
-  --   (A3) `∀ v, ∀ k ≠ c v, |bad'_k(v)| / |VA k| ≤ 13 / 25`,
-  --   (A4) `2 * (badEdges T c).card ≤ (1 / 2000) * n^2`!
   let VA (k : Fin 7) : Finset (Fin n) := partFiber c k
-  -- (A1) Balance of `VA`: `∑_k |(|VA k| - |V k|)| ≤ |B| + 2 * |Moved|`!
-  have hbal_A : ∑ k : Fin 7, (((VA k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2 := by
-    have hdiff_each : ∀ k : Fin 7, |((VA k).card : ℝ) - ((V k).card : ℝ)| ≤
-        (((VA k) \ (V k)).card : ℝ) + (((V k) \ (VA k)).card : ℝ) := by
-      intro k
-      have h1 := Finset.card_sdiff_add_card_inter (VA k) (V k)
-      have h2 := Finset.card_sdiff_add_card_inter (V k) (VA k)
-      rw [Finset.inter_comm] at h2
-      have h1R : (((VA k) \ (V k)).card : ℝ) + (((VA k) ∩ (V k)).card : ℝ) = ((VA k).card : ℝ) := by exact_mod_cast h1
-      have h2R : (((V k) \ (VA k)).card : ℝ) + (((VA k) ∩ (V k)).card : ℝ) = ((V k).card : ℝ) := by exact_mod_cast h2
-      rw [abs_le]; constructor <;> linarith [Nat.cast_nonneg ((VA k) \ (V k)).card, Nat.cast_nonneg ((V k) \ (VA k)).card]
-    have hsum_add : ∑ k : Fin 7, ((VA k) \ (V k)).card ≤ Bmove.card := by
-      have hdisj : ∀ a ∈ (Finset.univ : Finset (Fin 7)), ∀ b ∈ (Finset.univ : Finset (Fin 7)), a ≠ b →
-          Disjoint ((VA a) \ (V a)) ((VA b) \ (V b)) := fun a _ b _ hab => by
-        rw [Finset.disjoint_left]; intro u h1 h2
-        have ca := (Finset.mem_filter.mp (Finset.mem_sdiff.mp h1).1).2
-        have cb := (Finset.mem_filter.mp (Finset.mem_sdiff.mp h2).1).2
-        exact hab (ca.symm.trans cb)
-      rw [← Finset.card_biUnion hdisj]
-      refine Finset.card_le_card fun u hu => ?_
-      rcases Finset.mem_biUnion.mp hu with ⟨k, _, huk⟩
-      rcases Finset.mem_sdiff.mp huk with ⟨huA, huNotV⟩
-      have hcu : c u = k := (Finset.mem_filter.mp huA).2
-      cases hp : P.part u with
-      | none => exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩)
-      | some j =>
-        refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], ?_⟩)
-        intro heq; apply huNotV; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcu ▸ heq⟩
-    have hsum_rem : ∑ k : Fin 7, ((V k) \ (VA k)).card ≤ Moved.card := by
-      have hdisj : ∀ a ∈ (Finset.univ : Finset (Fin 7)), ∀ b ∈ (Finset.univ : Finset (Fin 7)), a ≠ b →
-          Disjoint ((V a) \ (VA a)) ((V b) \ (VA b)) := fun a _ b _ hab =>
-        Disjoint.mono Finset.sdiff_subset Finset.sdiff_subset (hV_disj a b hab)
-      rw [← Finset.card_biUnion hdisj]
-      refine Finset.card_le_card fun u hu => ?_
-      rcases Finset.mem_biUnion.mp hu with ⟨k, _, huk⟩
-      rcases Finset.mem_sdiff.mp huk with ⟨huV, huNotA⟩
-      have hpu : P.part u = some k := (Finset.mem_filter.mp huV).2
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hpu], fun heq => huNotA ?_⟩
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Option.some.inj (heq.symm.trans hpu)⟩
-    -- Let `δ k := |VA k|/n - |V k|/n`, so `∑ |δ k| ≤ (Bmove + Moved)/n ≤ eb + (17/2)*ea ≤ 2*(eb + 6*ea)`!
-    let u_var : ℝ := (P.epsB : ℝ) + 6 * (P.epsE : ℝ)
-    have hu_nn : 0 ≤ u_var := by dsimp [u_var]; linarith
-    have hsum_delta : ∑ k : Fin 7, |((VA k).card : ℝ) / (n : ℝ) - ((V k).card : ℝ) / (n : ℝ)| ≤ 2 * u_var := by
-      have h1 : ∀ k : Fin 7, |((VA k).card : ℝ) / (n : ℝ) - ((V k).card : ℝ) / (n : ℝ)| =
-          |((VA k).card : ℝ) - ((V k).card : ℝ)| / (n : ℝ) := fun k => by
-        rw [← sub_div, abs_div, abs_of_pos hn_pos]
-      simp_rw [h1, ← Finset.sum_div]
-      rw [div_le_iff₀ hn_pos]
-      have haddR : ∑ k : Fin 7, (((VA k) \ (V k)).card : ℝ) ≤ (Bmove.card : ℝ) := by exact_mod_cast hsum_add
-      have hremR : ∑ k : Fin 7, (((V k) \ (VA k)).card : ℝ) ≤ (Moved.card : ℝ) := by exact_mod_cast hsum_rem
-      have hsum_le : ∑ k : Fin 7, |((VA k).card : ℝ) - ((V k).card : ℝ)| ≤ (Bmove.card : ℝ) + (Moved.card : ℝ) := by
-        calc _ ≤ ∑ k : Fin 7, ((((VA k) \ (V k)).card : ℝ) + (((V k) \ (VA k)).card : ℝ)) := Finset.sum_le_sum fun k _ => hdiff_each k
-          _ = (∑ k : Fin 7, (((VA k) \ (V k)).card : ℝ)) + ∑ k : Fin 7, (((V k) \ (VA k)).card : ℝ) := Finset.sum_add_distrib
-          _ ≤ (Bmove.card : ℝ) + (Moved.card : ℝ) := by linarith
-      dsimp [u_var]; nlinarith
-    -- Triangle inequality: `∑ ((w_k - 1/7) + δ_k)^2 ≤ (sqrt(bal_P) + 2*u_var)^2 ≤ (1/80)^2`!
-    -- Without `sqrt`: `∑ (x_k + δ_k)^2 = ∑ x_k^2 + 2 ∑ x_k δ_k + ∑ δ_k^2`, and by Cauchy-Schwarz + `∑ δ_k^2 ≤ (∑ |δ_k|)^2 ≤ (2*u)^2`:
-    -- Wait: let `B0 := 1/80 - 2*u_var ≥ 0` (since `20*u_var ≤ 1/40 ⇒ u_var ≤ 1/800 ⇒ 2*u_var ≤ 1/400 < 1/80`!).
-    -- We have `bal_P ≤ 1/8000 - u_var/10 ≤ B0^2`!
-    -- And `2 * ∑ x_k δ_k ≤ 2 * (∑ x_k^2 / (2*B0) * ... )` — even simpler:
-    -- `2 * x_k * δ_k ≤ (|δ_k| / B0) * x_k^2 + B0 * |δ_k|`? NO, just AM-GM with scalar `t = 2*u_var / B0`:
-    --   `∑ (x_k + δ_k)^2 ≤ (1 + t) * ∑ x_k^2 + (1 + 1/t) * ∑ δ_k^2`? Even simpler without `t = 0` case split:
-    --   For ANY `B0 > 0`, `2 * (∑ x_k * δ_k) ≤ (2*u_var / B0) * (∑ x_k^2) + (B0 / (2*u_var)) * ...`
-    --   Best (ZERO division by `u_var`!): `∀ k, 2 * x_k * δ_k ≤ 2 * |x_k| * |δ_k|`, and `(∑ |x_k| * |δ_k|)^2 ≤ (∑ x_k^2) * (∑ δ_k^2) ≤ B0^2 * (2*u_var)^2`,
-    --   so `∑ |x_k| * |δ_k| ≤ B0 * (2*u_var)`!!
-    let B0 : ℝ := 1 / 80 - 2 * u_var
-    have hu_le : u_var ≤ 1 / 800 := by dsimp [u_var]; linarith
-    have hB0_nn : 0 ≤ B0 := by dsimp [B0]; linarith
-    have hbal_B0 : (P.bal : ℝ) ≤ B0 ^ 2 := by
-      dsimp [B0, u_var] at hstabR hu_nn ⊢
-      nlinarith [sq_nonneg ((P.epsB : ℝ) + 6 * (P.epsE : ℝ))]
-    have hbalP_eq : (P.bal : ℝ) = ∑ k : Fin 7, (((V k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 := by
-      unfold PartitionStats.bal; push_cast
-      refine Finset.sum_congr rfl fun j _ => ?_; simp [PartitionStats.w, V]
-    let x (k : Fin 7) : ℝ := ((V k).card : ℝ) / (n : ℝ) - 1 / 7
-    let δ (k : Fin 7) : ℝ := ((VA k).card : ℝ) / (n : ℝ) - ((V k).card : ℝ) / (n : ℝ)
-    have hsum_δ2 : ∑ k : Fin 7, (δ k) ^ 2 ≤ (2 * u_var) ^ 2 := by
-      have h1 : ∑ k : Fin 7, (δ k) ^ 2 ≤ (∑ k : Fin 7, |δ k|) ^ 2 := by
-        have hpt : ∀ k : Fin 7, (δ k) ^ 2 ≤ |δ k| * (∑ j : Fin 7, |δ j|) := fun k => by
-          rw [← sq_abs, sq]
-          exact mul_le_mul_of_nonneg_left
-            (Finset.single_le_sum (f := fun j : Fin 7 => |δ j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k))
-            (abs_nonneg _)
-        calc ∑ k : Fin 7, (δ k) ^ 2
-            ≤ ∑ k : Fin 7, |δ k| * (∑ j : Fin 7, |δ j|) := Finset.sum_le_sum fun k _ => hpt k
-          _ = (∑ k : Fin 7, |δ k|) * (∑ j : Fin 7, |δ j|) := by rw [← Finset.sum_mul]
-          _ = (∑ k : Fin 7, |δ k|) ^ 2 := by rw [sq]
-      have h2 : (∑ k : Fin 7, |δ k|) ^ 2 ≤ (2 * u_var) ^ 2 :=
-        pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ => abs_nonneg _) hsum_delta 2
-      linarith
-    have hcross_sq : (∑ k : Fin 7, x k * δ k) ^ 2 ≤ (B0 * (2 * u_var)) ^ 2 := by
-      have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin 7)) x δ
-      have hx2 : ∑ k : Fin 7, (x k) ^ 2 ≤ B0 ^ 2 := by rw [← hbalP_eq]; exact hbal_B0
-      have h1 : (∑ k : Fin 7, (x k) ^ 2) * (∑ k : Fin 7, (δ k) ^ 2) ≤ B0 ^ 2 * (2 * u_var) ^ 2 :=
-        mul_le_mul hx2 hsum_δ2 (Finset.sum_nonneg fun _ _ => sq_nonneg _) (sq_nonneg B0)
-      linarith [show B0 ^ 2 * (2 * u_var) ^ 2 = (B0 * (2 * u_var)) ^ 2 by ring]
-    have hcross_le : ∑ k : Fin 7, x k * δ k ≤ B0 * (2 * u_var) := by
-      by_contra hlt; push Not at hlt
-      nlinarith [mul_nonneg hB0_nn hu_nn]
-    have hexp : ∑ k : Fin 7, (((VA k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 =
-        (∑ k : Fin 7, (x k) ^ 2) + 2 * (∑ k : Fin 7, x k * δ k) + ∑ k : Fin 7, (δ k) ^ 2 := by
-      have hpt : ∀ k : Fin 7, (((VA k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 = (x k) ^ 2 + 2 * (x k * δ k) + (δ k) ^ 2 := fun k => by
-        dsimp [x, δ]; ring
-      simp_rw [hpt, Finset.sum_add_distrib, ← Finset.mul_sum]
-    rw [hexp]
-    have hx2 : ∑ k : Fin 7, (x k) ^ 2 ≤ B0 ^ 2 := by rw [← hbalP_eq]; exact hbal_B0
-    have hB0_id : B0 ^ 2 + 2 * (B0 * (2 * u_var)) + (2 * u_var) ^ 2 = (1 / 80 : ℝ) ^ 2 := by dsimp [B0]; ring
-    linarith
-  -- (A2) Initial max bad degree in `A`: `∀ v, |badNeighOf T c v| ≤ (1 / 5) * n`!
-  have hdmax_init : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ (1 / 5 : ℝ) * (n : ℝ) := by
-    intro v
-    have hsub : badNeighOf T c v ⊆ Bmove ∪ (Finset.univ.erase (c v)).biUnion
-        (fun k => (V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)) := by
-      intro u hu
-      rcases (Finset.mem_filter.mp hu).2 with ⟨hcu, hadj⟩
-      by_cases huB : u ∈ Bmove
-      · exact Finset.mem_union_left _ huB
-      · refine Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨c u, Finset.mem_erase.mpr ⟨Ne.symm hcu, Finset.mem_univ _⟩, ?_⟩)
-        have hpu : P.part u = some (c u) := by
-          cases hp : P.part u with
-          | none => exfalso; exact huB (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
-          | some j =>
-            by_contra hne; exact huB (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], hne⟩))
-        exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpu⟩, hadj⟩
-    have hc_le : ((badNeighOf T c v).card : ℝ) ≤ (Bmove.card : ℝ) +
-        ∑ k ∈ Finset.univ.erase (c v), (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) := by
-      have h1 : (badNeighOf T c v).card ≤ Bmove.card +
-          ∑ k ∈ Finset.univ.erase (c v), ((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card :=
-        le_trans (Finset.card_le_card hsub) (le_trans (Finset.card_union_le _ _) (Nat.add_le_add_left Finset.card_biUnion_le _))
-      exact_mod_cast h1
-    have hsum_le : ∑ k ∈ Finset.univ.erase (c v), (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤
-        ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * (6 / 5 : ℝ) := by
-      have hpt : ∀ k ∈ Finset.univ.erase (c v),
-          (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤
-          ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by
-        intro k _
-        have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
-        have heq : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) =
-            ((V k).card : ℝ) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by
-          field_simp [ne_of_gt hposR]
-        rw [heq]; exact mul_le_mul_of_nonneg_right (hwP_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-      calc _ ≤ ∑ k ∈ Finset.univ.erase (c v), ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) *
-              ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := Finset.sum_le_sum hpt
-        _ = ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * ∑ k ∈ Finset.univ.erase (c v),
-              ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by rw [← Finset.mul_sum]
-        _ ≤ ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * (6 / 5 : ℝ) := mul_le_mul_of_nonneg_left (hP_sum_d v) (by positivity)
-    have hBm_1800 : (Bmove.card : ℝ) ≤ (1 / 800 : ℝ) * (n : ℝ) := by
-      have : (P.epsB : ℝ) + (17 / 4 : ℝ) * (P.epsE : ℝ) ≤ 1 / 800 := by linarith
-      nlinarith
-    have hnum : (1 / 800 : ℝ) + (1 / 7 + 1 / 89 : ℝ) * (6 / 5 : ℝ) ≤ 1 / 5 := by norm_num
-    nlinarith
-  -- (A3) Initial per-part bad fraction in `A`: `∀ v, ∀ k ≠ c v, d'_k(v) ≤ 13 / 25`!
-  have hwA_bounds : ∀ k : Fin 7, (73 / 560 : ℝ) * (n : ℝ) ≤ ((VA k).card : ℝ) ∧
-      ((VA k).card : ℝ) ≤ (87 / 560 : ℝ) * (n : ℝ) := fun k => by
-    have hsq : (((VA k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2 :=
-      le_trans (Finset.single_le_sum (f := fun j : Fin 7 => (((VA j).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ k)) hbal_A
-    have habs : -(1 / 80 : ℝ) ≤ ((VA k).card : ℝ) / (n : ℝ) - 1 / 7 ∧
-        ((VA k).card : ℝ) / (n : ℝ) - 1 / 7 ≤ 1 / 80 := by
-      constructor <;> nlinarith [sq_nonneg (((VA k).card : ℝ) / (n : ℝ) - 1 / 7 + 1 / 80),
-                                 sq_nonneg (((VA k).card : ℝ) / (n : ℝ) - 1 / 7 - 1 / 80)]
-    have hmul : (((VA k).card : ℝ) / (n : ℝ)) * (n : ℝ) = ((VA k).card : ℝ) := div_mul_cancel₀ _ (ne_of_gt hn_pos)
-    constructor <;> nlinarith
-  have hVA_pos : ∀ k : Fin 7, 0 < (VA k).card := fun k => by
-    have : (0 : ℝ) < ((VA k).card : ℝ) := by linarith [(hwA_bounds k).1]
-    exact Nat.cast_pos.mp this
-  have hdk_init : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
-      (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ) ≤ 13 / 25 := by
-    intro v k hkr
-    have hVA_ge : (V k).card ≤ (VA k).card + Moved.card := by
-      have h1 := Finset.card_sdiff_add_card_inter (V k) (VA k)
-      have hsub : (V k) \ (VA k) ⊆ Moved := fun u hu => by
-        rcases Finset.mem_sdiff.mp hu with ⟨huV, huNotA⟩
-        have hpu : P.part u = some k := (Finset.mem_filter.mp huV).2
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hpu], fun h => huNotA (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Option.some.inj (h.symm.trans hpu)⟩)⟩
-      have h2 := Finset.card_le_card hsub
-      have h3 : ((V k) ∩ (VA k)).card ≤ (VA k).card := Finset.card_le_card Finset.inter_subset_right
-      omega
-    have hbad_le : ((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card ≤
-        ((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card + Bmove.card := by
-      have hsub : (VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k) ⊆
-          (V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k) ∪ Bmove := by
-        intro u hu
-        rcases Finset.mem_filter.mp hu with ⟨huA, hadj⟩
-        have hcu : c u = k := (Finset.mem_filter.mp huA).2
-        by_cases huB : u ∈ Bmove
-        · exact Finset.mem_union_right _ huB
-        · refine Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hadj⟩)
-          cases hp : P.part u with
-          | none => exfalso; exact huB (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
-          | some j =>
-            by_contra hne; exact huB (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], by rw [hcu]; exact hne⟩))
-      exact le_trans (Finset.card_le_card hsub) (Finset.card_union_le _ _)
-    have hbadR : (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤
-        (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) + (Bmove.card : ℝ) := by exact_mod_cast hbad_le
-    have hVAR : ((V k).card : ℝ) ≤ ((VA k).card : ℝ) + (Moved.card : ℝ) := by exact_mod_cast hVA_ge
-    have hhalf : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤ (1 / 2 : ℝ) * ((V k).card : ℝ) := by
-      have h := hc_half v k hkr
-      have hpos := Nat.cast_pos.mpr (hV_pos k)
-      rw [div_le_iff₀ hpos] at h; linarith
-    have hposA : (0 : ℝ) < ((VA k).card : ℝ) := Nat.cast_pos.mpr (hVA_pos k)
-    rw [div_le_iff₀ hposA]
-    -- Need `(1/2)*|V k| + |Bmove| ≤ (13/25)*(|V k| - |Moved|)` ↔ `|Bmove| + (13/25)*|Moved| ≤ (1/50)*|V k|`!
-    have hBm_bound : (Bmove.card : ℝ) + (13 / 25 : ℝ) * (Moved.card : ℝ) ≤ (1 / 50 : ℝ) * ((V k).card : ℝ) := by
-      have h1 : (Bmove.card : ℝ) + (13 / 25 : ℝ) * (Moved.card : ℝ) ≤
-          ((P.epsB : ℝ) + (38 / 25 : ℝ) * (17 / 4 : ℝ) * (P.epsE : ℝ)) * (n : ℝ) := by linarith
-      have hnum : (1 / 800 : ℝ) + (38 / 25 : ℝ) * (17 / 4 : ℝ) * (1 / 4800 : ℝ) ≤ (1 / 50 : ℝ) * (1 / 7 - 1 / 89 : ℝ) := by
-        norm_num
-      have h2 : (P.epsB : ℝ) + (38 / 25 : ℝ) * (17 / 4 : ℝ) * (P.epsE : ℝ) ≤ (1 / 50 : ℝ) * (1 / 7 - 1 / 89 : ℝ) := by
-        linarith
-      have hVk_lb := (hwP_bounds k).1
-      nlinarith [hn_pos]
-    linarith
-  -- (A4) Bad crossing density in `A`: `2 * (badEdges T c).card ≤ (1 / 2000) * n^2`!
-  have hea_A : (2 * (badEdges T c).card : ℝ) ≤ (1 / 2000 : ℝ) * (n : ℝ) ^ 2 := by
-    let AllA := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
-      c uv.1 ≠ c uv.2 ∧ T.adj uv.1 uv.2 ≠ P7.adj (c uv.1) (c uv.2)
-    have hAllA_card : AllA.card = 2 * (badEdges T c).card := by
-      rw [← sum_card_badNeighOf_eq]
-      simp only [badNeighOf, AllA, Finset.card_filter]
-      exact (Fintype.sum_prod_type _).symm
-    -- Every `(x, y) ∈ AllA` is EITHER in `E_stay`, OR `x ∈ Bmove` (with `y ∈ badNeighOf T c x`),
-    -- OR `y ∈ Bmove` (with `x ∈ badNeighOf T c y`)!
-    have hsub : AllA ⊆ E_stay ∪
-        (Bmove.biUnion fun x => (badNeighOf T c x).image fun y => (x, y)) ∪
-        (Bmove.biUnion fun y => (badNeighOf T c y).image fun x => (x, y)) := by
-      intro uv huv
-      rcases (Finset.mem_filter.mp huv).2 with ⟨hcne, hadj⟩
-      by_cases h1 : uv.1 ∈ Bmove
-      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_biUnion.mpr
-          ⟨uv.1, h1, Finset.mem_image.mpr ⟨uv.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcne, hadj⟩, rfl⟩⟩))
-      · by_cases h2 : uv.2 ∈ Bmove
-        · exact Finset.mem_union_right _ (Finset.mem_biUnion.mpr
-            ⟨uv.2, h2, Finset.mem_image.mpr ⟨uv.1, Finset.mem_filter.mpr
-              ⟨Finset.mem_univ _, Ne.symm hcne, flip_ne_adj T c hcne hadj⟩, rfl⟩⟩)
-        · refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1, h2, ?_⟩))
-          have hp1 : P.part uv.1 = some (c uv.1) := by
-            cases hp : P.part uv.1 with
-            | none => exfalso; exact h1 (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
-            | some j => by_contra hne; exact h1 (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], hne⟩))
-          have hp2 : P.part uv.2 = some (c uv.2) := by
-            cases hp : P.part uv.2 with
-            | none => exfalso; exact h2 (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
-            | some j => by_contra hne; exact h2 (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], hne⟩))
-          simp [hp1, hp2, hcne, hadj]
-    have hc_le : (AllA.card : ℝ) ≤ (E_stay.card : ℝ) + 2 * (Bmove.card : ℝ) * ((1 / 5 : ℝ) * (n : ℝ)) := by
-      have hbi1 : (Bmove.biUnion fun x => (badNeighOf T c x).image fun y => (x, y)).card ≤
-          ∑ x ∈ Bmove, (badNeighOf T c x).card :=
-        le_trans Finset.card_biUnion_le (Finset.sum_le_sum fun _ _ => Finset.card_image_le)
-      have hbi2 : (Bmove.biUnion fun y => (badNeighOf T c y).image fun x => (x, y)).card ≤
-          ∑ y ∈ Bmove, (badNeighOf T c y).card :=
-        le_trans Finset.card_biUnion_le (Finset.sum_le_sum fun _ _ => Finset.card_image_le)
-      have hnat : AllA.card ≤ E_stay.card + 2 * ∑ x ∈ Bmove, (badNeighOf T c x).card := by
-        have h1 := Finset.card_le_card hsub
-        have h2 := Finset.card_union_le (E_stay ∪ (Bmove.biUnion fun x => (badNeighOf T c x).image fun y => (x, y))) _
-        have h3 := Finset.card_union_le E_stay _
-        omega
-      have hsumR : (∑ x ∈ Bmove, ((badNeighOf T c x).card : ℝ)) ≤ (Bmove.card : ℝ) * ((1 / 5 : ℝ) * (n : ℝ)) := by
-        calc _ ≤ ∑ _x ∈ Bmove, ((1 / 5 : ℝ) * (n : ℝ)) := Finset.sum_le_sum fun x _ => hdmax_init x
-          _ = (Bmove.card : ℝ) * ((1 / 5 : ℝ) * (n : ℝ)) := by rw [Finset.sum_const, nsmul_eq_mul]
-      have hnatR : (AllA.card : ℝ) ≤ (E_stay.card : ℝ) + 2 * ∑ x ∈ Bmove, ((badNeighOf T c x).card : ℝ) := by
-        exact_mod_cast hnat
-      linarith
-    -- Now combine `hStay_Mov` (`|E_stay| + (4/17)*|Moved|*n ≤ ea_P * n^2`) with `|Bmove| ≤ |B| + |Moved|`!
-    have hBm_sum : (Bmove.card : ℝ) ≤ (P.badSet.card : ℝ) + (Moved.card : ℝ) := by exact_mod_cast Finset.card_union_le P.badSet Moved
-    have hAllA_R : (2 * (badEdges T c).card : ℝ) = (AllA.card : ℝ) := by exact_mod_cast hAllA_card.symm
-    rw [hAllA_R]
-    have h1 : (AllA.card : ℝ) ≤ (P.badCrossOrdered : ℝ) + (2 / 5 : ℝ) * (P.badSet.card : ℝ) * (n : ℝ) +
-        (14 / 85 : ℝ) * (Moved.card : ℝ) * (n : ℝ) := by nlinarith [hn_pos]
-    have h2 : (14 / 85 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (7 / 10 : ℝ) * (P.epsE : ℝ) * (n : ℝ) ^ 2 := by
-      nlinarith [hMoved_le, hn_pos]
-    have h3 : (2 / 5 : ℝ) * (P.epsB : ℝ) + (17 / 10 : ℝ) * (P.epsE : ℝ) ≤ 1 / 2000 := by linarith
-    have h4 : (AllA.card : ℝ) ≤ ((2 / 5 : ℝ) * (P.epsB : ℝ) + (17 / 10 : ℝ) * (P.epsE : ℝ)) * (n : ℝ) ^ 2 := by
-      rw [hea_eq_top, heb_eq_top] at h1; nlinarith
-    nlinarith [sq_nonneg (n : ℝ)]
   -- Step 4 (7-Step Stage-A Contraction on total partition `A` (`partA := fun u => some (c u)`)):
   -- First prove the single Stage-A contraction step lemma!
   let EA := badEdges T c
@@ -2098,7 +1442,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
         have hposR : (0 : ℝ) < ((VA k).card : ℝ) := Nat.cast_pos.mpr (hVA_pos k)
         have heq : (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) =
             ((VA k).card : ℝ) * ((((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ)) := by
-          field_simp [ne_of_gt hposR]
+          exact (mul_div_cancel₀ _ (ne_of_gt hposR)).symm
         rw [heq]; exact mul_le_mul_of_nonneg_right (hwA_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       calc ∑ k ∈ Finset.univ.erase (c v), (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ)
           ≤ ∑ k ∈ Finset.univ.erase (c v), ((87 / 560 : ℝ) * (n : ℝ)) *
@@ -2163,7 +1507,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
     have hle := hmax (cleanBlowupOf T c)
     omega
   -- Conclude `IsCleanP7Blowup T c` and `∀ i, (partFiber c i).card < n`!
-  refine ⟨c, ?_, ?_⟩
+  refine ⟨?_, ?_⟩
   · intro u v huv
     by_contra hne
     have huv_ne : u ≠ v := fun h => huv (by rw [h])
@@ -2176,5 +1520,688 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
   · intro i
     have hltR : ((VA i).card : ℝ) < (n : ℝ) := by linarith [(hwA_bounds i).2]
     exact_mod_cast hltR
+
+
+/-! ## Section 3: Main Cleaning Theorem (`extremal_is_clean_P7_blowup`) -/
+
+set_option maxHeartbeats 4000000 in
+/-- **Main Quantitative Stability-to-Exact Cleaning Theorem for `T₆(P₇)`**:
+For every `n ≥ N0_flag` (`10^15`), any extremal tournament `T` on `Fin n` satisfying
+`n^6 + 24 * N0_flag * n^5 < 16806 * countT6 T` and `∀ v, 6 * n^5 < 16806 * degT6 T v`
+is a clean `P₇` blow-up `part : Fin n → Fin 7` with every part fiber strictly smaller than `n`! -/
+theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T : Tournament n)
+    (hmax : ∀ T' : Tournament n, countT6 T' ≤ countT6 T)
+    (hgt : n ^ 6 + 24 * FlagCert.N0_flag * n ^ 5 < 16806 * countT6 T)
+    (hdeg : ∀ v : Fin n, 6 * n ^ 5 < 16806 * degT6 T v) :
+    ∃ part : Fin n → Fin 7, IsCleanP7Blowup T part ∧ ∀ i : Fin 7, (partFiber part i).card < n := by
+  have hn1 : 1 ≤ n := le_trans (by unfold N0_flag; norm_num) hn
+  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn1
+  have hn_big : (1000000000000000 : ℝ) ≤ (n : ℝ) := by
+    have : (1000000000000000 : ℕ) ≤ n := by unfold N0_flag at hn; norm_num at hn; exact hn
+    exact_mod_cast this
+  -- Step 0: Invoke Order-7 Flag-Algebra Stability (`exists_stable_T11_seed`)!
+  have hdens : 120 * Nat.choose n 6 ≤ 2801 * countT6 T := by
+    have hdesc := Nat.descFactorial_eq_factorial_mul_choose n 6
+    have hle := Nat.descFactorial_le_pow n 6
+    have hf : Nat.factorial 6 = 720 := by decide
+    rw [hf] at hdesc
+    omega
+  rcases exists_stable_T11_seed hn T hdens with ⟨P, hstab⟩
+  have hstabR : 20 * (P.epsB : ℝ) + 120 * (P.epsE : ℝ) + 200 * (P.bal : ℝ) ≤ 1 / 40 := by
+    have h : ((20 * P.epsB + 120 * P.epsE + 200 * P.bal : ℚ) : ℝ) ≤ ((1 / 40 : ℚ) : ℝ) := by exact_mod_cast hstab
+    push_cast at h; exact h
+  have heb_eq_top : (P.badSet.card : ℝ) = (P.epsB : ℝ) * (n : ℝ) := by
+    unfold PartitionStats.epsB; push_cast; exact (div_mul_cancel₀ _ (ne_of_gt hn_pos)).symm
+  have hea_eq_top : (P.badCrossOrdered : ℝ) = (P.epsE : ℝ) * (n : ℝ) ^ 2 := by
+    unfold PartitionStats.epsE; push_cast; exact (div_mul_cancel₀ _ (ne_of_gt (pow_pos hn_pos 2))).symm
+  have heb_nn : (0 : ℝ) ≤ (P.epsB : ℝ) := by unfold PartitionStats.epsB; positivity
+  have hea_nn : (0 : ℝ) ≤ (P.epsE : ℝ) := by unfold PartitionStats.epsE; positivity
+  have hbal_nn : (0 : ℝ) ≤ (P.bal : ℝ) := by
+    unfold PartitionStats.bal; push_cast; exact Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have heb_le : (P.epsB : ℝ) ≤ 1 / 800 := by linarith
+  have hea_le : (P.epsE : ℝ) ≤ 1 / 4800 := by linarith
+  have hbal_le : (P.bal : ℝ) ≤ (1 / 89 : ℝ) ^ 2 := by
+    have : (P.bal : ℝ) ≤ 1 / 8000 := by linarith
+    have : (1 / 8000 : ℝ) ≤ (1 / 89 : ℝ) ^ 2 := by norm_num
+    linarith
+  let V (k : Fin 7) := P.goodFiber k
+  have hV_disj : ∀ a b : Fin 7, a ≠ b → Disjoint (V a) (V b) := fun a b hab => by
+    rw [Finset.disjoint_left]; intro u h1 h2
+    exact hab (Option.some.inj ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2))
+  have hwP_bounds : ∀ k : Fin 7, (1 / 7 - 1 / 89 : ℝ) * (n : ℝ) ≤ ((V k).card : ℝ) ∧
+      ((V k).card : ℝ) ≤ (1 / 7 + 1 / 89 : ℝ) * (n : ℝ) := fun k => by
+    have hsq : (((V k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 89 : ℝ) ^ 2 := by
+      have heq : (P.bal : ℝ) = ∑ j : Fin 7, (((V j).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 := by
+        unfold PartitionStats.bal; push_cast
+        refine Finset.sum_congr rfl fun j _ => ?_; simp [PartitionStats.w, V]
+      rw [heq] at hbal_le
+      exact le_trans (Finset.single_le_sum (f := fun j : Fin 7 => (((V j).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ k)) hbal_le
+    have habs : -(1 / 89 : ℝ) ≤ ((V k).card : ℝ) / (n : ℝ) - 1 / 7 ∧
+        ((V k).card : ℝ) / (n : ℝ) - 1 / 7 ≤ 1 / 89 := by
+      constructor <;> nlinarith [sq_nonneg (((V k).card : ℝ) / (n : ℝ) - 1 / 7 + 1 / 89),
+                                 sq_nonneg (((V k).card : ℝ) / (n : ℝ) - 1 / 7 - 1 / 89)]
+    have hmul : (((V k).card : ℝ) / (n : ℝ)) * (n : ℝ) = ((V k).card : ℝ) := div_mul_cancel₀ _ (ne_of_gt hn_pos)
+    constructor <;> nlinarith
+  have hV_pos : ∀ k : Fin 7, 0 < (V k).card := fun k => by
+    have : (0 : ℝ) < ((V k).card : ℝ) := by linarith [(hwP_bounds k).1]
+    exact Nat.cast_pos.mp this
+  -- Step 1 (Pass-1): Every vertex `v ∈ Fin n` lies in a `P₇`-corner half-cube `[0, 1/2]^6`!
+  have hex_corner : ∀ v : Fin n, ∃ r : Fin 7, ∀ k : Fin 7, k ≠ r →
+      (((V k).filter (fun u => T.adj v u ≠ P7.adj r k)).card : ℝ) / ((V k).card : ℝ) ≤ 1 / 2 := by
+    intro v
+    by_contra hnone
+    have hnot : ¬ ∃ r : Fin 7, ∀ k : Fin 7, k ≠ r →
+        (P7.adj r k = true → 1 / 2 ≤ pOutOf T V v k) ∧ (P7.adj r k = false → pOutOf T V v k ≤ 1 / 2) := by
+      rintro ⟨r, hr⟩; apply hnone; refine ⟨r, fun k hkr => ?_⟩
+      have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
+      have hdisjF : Disjoint ((V k).filter (fun u => T.adj v u = true))
+          ((V k).filter (fun u => T.adj v u = false)) := by
+        rw [Finset.disjoint_left]; intro u h1 h2
+        have a1 := (Finset.mem_filter.mp h1).2; have a2 := (Finset.mem_filter.mp h2).2; rw [a1] at a2; simp at a2
+      have hunionF : (V k).filter (fun u => T.adj v u = true) ∪ (V k).filter (fun u => T.adj v u = false) = V k := by
+        ext u; simp only [Finset.mem_union, Finset.mem_filter]
+        constructor
+        · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
+        · intro h; cases ha : T.adj v u <;> [exact Or.inr ⟨h, rfl⟩; exact Or.inl ⟨h, rfl⟩]
+      have hsumF : (((V k).filter (fun u => T.adj v u = true)).card : ℝ) +
+          (((V k).filter (fun u => T.adj v u = false)).card : ℝ) = ((V k).card : ℝ) := by
+        exact_mod_cast (by rw [← Finset.card_union_of_disjoint hdisjF, hunionF])
+      cases hdir : P7.adj r k
+      · have hle := (hr k hkr).2 hdir
+        have hfeq : (V k).filter (fun u => T.adj v u ≠ false) = (V k).filter (fun u => T.adj v u = true) := by
+          ext u; simp only [Finset.mem_filter]; cases T.adj v u <;> simp
+        simpa [hfeq, pOutOf] using hle
+      · have hge := (hr k hkr).1 hdir
+        have hfeq : (V k).filter (fun u => T.adj v u ≠ true) = (V k).filter (fun u => T.adj v u = false) := by
+          ext u; simp only [Finset.mem_filter]; cases T.adj v u <;> simp
+        rw [hfeq]; unfold pOutOf at hge; rw [div_le_iff₀ hposR]; rw [le_div_iff₀ hposR] at hge; linarith
+    have hpf_le : polyFull (pOutOf T V v) ≤ 7 / 2 :=
+      nonP7_halfCube_le (pOutOf T V v) (fun j => pOutOf_bounds T V v j) hnot
+    have hub := degT6_pass1_ub hn1 T P hbal_le v
+    have hdegR : 6 * (n : ℝ) ^ 5 < 16806 * (degT6 T v : ℝ) := by exact_mod_cast hdeg v
+    have h75 : (7 : ℝ) ^ 5 = 16807 := by norm_num
+    have hn5 : (0 : ℝ) < (n : ℝ) ^ 5 := pow_pos hn_pos 5
+    have hnum : (6 / 5 : ℝ) * (7 / 2 : ℝ) + (7 / 120 : ℝ) * (87 / 80 : ℝ) ^ 5 +
+        (16807 / 24 : ℝ) * (1 / 800 : ℝ) + (16807 / 12 : ℝ) * (1 / 4800 : ℝ) < 6 := by norm_num
+    nlinarith
+  -- Choose `c : Fin n → Fin 7` from `hex_corner`!
+  let c : Fin n → Fin 7 := fun v => (hex_corner v).choose
+  have hc_half : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
+      (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) ≤ 1 / 2 :=
+    fun v => (hex_corner v).choose_spec
+  -- Step 2 (Orig-P Cube `[0, 1/2]`, `slope = 1`): For EVERY `v : Fin n`, `∑_{k ≠ c v} d_k^P(v) ≤ 6 / 5`!
+  have hP_sum_d : ∀ v : Fin n,
+      (∑ k ∈ Finset.univ.erase (c v),
+        (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) ≤ 6 / 5 := by
+    intro v
+    let EP : Finset (Fin n × Fin n) := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
+      uv.1.val < uv.2.val ∧
+      match P.part uv.1, P.part uv.2 with
+      | some a, some b => a ≠ b ∧ T.adj uv.1 uv.2 ≠ P7.adj a b
+      | _, _ => false
+    have hEP_spec : ∀ e : Fin n × Fin n, e ∈ EP ↔
+        e.1.val < e.2.val ∧ match P.part e.1, P.part e.2 with
+        | some a, some b => a ≠ b ∧ T.adj e.1 e.2 ≠ P7.adj a b | _, _ => false := fun e => by
+      simp [EP]
+    have hEP_card2 : 2 * EP.card = P.badCrossOrdered := by
+      let All := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
+        match P.part uv.1, P.part uv.2 with
+        | some a, some b => a ≠ b ∧ T.adj uv.1 uv.2 ≠ P7.adj a b | _, _ => false
+      let Gt := All.filter fun uv => uv.2.val < uv.1.val
+      have hGt_eq : Gt.card = EP.card := by
+        refine Finset.card_bij (fun uv _ => (uv.2, uv.1)) ?_ ?_ ?_
+        · intro uv huv; rcases Finset.mem_filter.mp huv with ⟨hA, hlt⟩
+          have h2 := (Finset.mem_filter.mp hA).2
+          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, ?_⟩
+          cases h1 : P.part uv.1 <;> cases h2' : P.part uv.2 <;> simp [h1, h2'] at h2 ⊢
+          rcases h2 with ⟨hne, hneA⟩; refine ⟨Ne.symm hne, ?_⟩
+          have huv_ne : uv.1 ≠ uv.2 := fun h => hne (Option.some.inj (h1.symm.trans (h ▸ h2')))
+          rw [T.total uv.2 uv.1 (Ne.symm huv_ne), P7.total _ _ (Ne.symm hne)]
+          intro heq; exact hneA (by rw [← Bool.not_not (T.adj uv.1 uv.2), heq, Bool.not_not])
+        · intro p1 _ p2 _ h; rcases Prod.mk.inj h with ⟨h2, h1⟩; exact Prod.ext h1 h2
+        · intro uv huv; rcases (Finset.mem_filter.mp huv).2 with ⟨hlt, h2⟩
+          refine ⟨(uv.2, uv.1), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hlt⟩, rfl⟩
+          cases h1 : P.part uv.1 <;> cases h2' : P.part uv.2 <;> simp [h1, h2'] at h2 ⊢
+          rcases h2 with ⟨hne, hneA⟩; refine ⟨Ne.symm hne, ?_⟩
+          have huv_ne : uv.1 ≠ uv.2 := fun h => hne (Option.some.inj (h1.symm.trans (h ▸ h2')))
+          rw [T.total uv.2 uv.1 (Ne.symm huv_ne), P7.total _ _ (Ne.symm hne)]
+          intro heq; exact hneA (by rw [← Bool.not_not (T.adj uv.1 uv.2), heq, Bool.not_not])
+      have hdisj : Disjoint EP Gt := by
+        rw [Finset.disjoint_left]; intro uv h1 h2; have a1 := (Finset.mem_filter.mp h1).2.1; have a2 := (Finset.mem_filter.mp h2).2; omega
+      have hunion : EP ∪ Gt = All := by
+        ext uv; simp only [EP, Gt, All, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+        constructor
+        · rintro (⟨_, h⟩ | ⟨h, _⟩) <;> exact h
+        · intro h
+          have hne : uv.1.val ≠ uv.2.val := fun heq => by
+            have : uv.1 = uv.2 := Fin.ext heq; rw [this] at h; cases h1 : P.part uv.2 <;> simp [h1] at h
+          rcases lt_or_gt_of_ne hne with hlt | hgt
+          · exact Or.inl ⟨hlt, h⟩
+          · exact Or.inr ⟨h, hgt⟩
+      have hc := Finset.card_union_of_disjoint hdisj
+      have hAll : All.card = P.badCrossOrdered := by unfold PartitionStats.badCrossOrdered; congr 1
+      rw [hunion, hGt_eq, hAll] at hc; omega
+    have hErrT : ((((Finset.univ.erase v).powersetCard 5).filter fun S =>
+        T.Induces T6P7 (insert v S) ∧
+        ((∃ u ∈ S, P.part u = none) ∨ (∃ e ∈ EP, e.1 ∈ S ∧ e.2 ∈ S))).card : ℝ) ≤
+        ((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5 := by
+      let DB := ((Finset.univ : Finset (Fin n)).powersetCard 5).filter fun S => (S ∩ P.badSet).Nonempty
+      let DE := ((Finset.univ : Finset (Fin n)).powersetCard 5).filter fun S => ∃ e ∈ EP, e.1 ∈ S ∧ e.2 ∈ S ∧ e.1 ≠ e.2
+      have hsub : (((Finset.univ.erase v).powersetCard 5).filter fun S =>
+          T.Induces T6P7 (insert v S) ∧ ((∃ u ∈ S, P.part u = none) ∨ (∃ e ∈ EP, e.1 ∈ S ∧ e.2 ∈ S))) ⊆ DB ∪ DE := by
+        intro S hS; rcases Finset.mem_filter.mp hS with ⟨hSP, _, hB | hE⟩
+        · rcases hB with ⟨u, huS, hup⟩
+          exact Finset.mem_union_left _ (Finset.mem_filter.mpr
+            ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp hSP).2⟩,
+             u, Finset.mem_inter.mpr ⟨huS, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hup⟩⟩⟩)
+        · rcases hE with ⟨e, he, h1, h2⟩
+          have hne : e.1 ≠ e.2 := fun h => by have := (Finset.mem_filter.mp he).2.1; rw [h] at this; omega
+          exact Finset.mem_union_right _ (Finset.mem_filter.mpr
+            ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp hSP).2⟩, e, he, h1, h2, hne⟩)
+      have hc1 : ((((Finset.univ.erase v).powersetCard 5).filter fun S =>
+          T.Induces T6P7 (insert v S) ∧ ((∃ u ∈ S, P.part u = none) ∨ (∃ e ∈ EP, e.1 ∈ S ∧ e.2 ∈ S))).card : ℝ) ≤
+          (DB.card : ℝ) + (DE.card : ℝ) := by
+        exact_mod_cast le_trans (Finset.card_le_card hsub) (Finset.card_union_le DB DE)
+      have hDB_le : 24 * (DB.card : ℝ) ≤ (P.epsB : ℝ) * (n : ℝ) ^ 5 := by
+        have h := (by exact_mod_cast card_5subsets_touching_set P.badSet : 24 * (DB.card : ℝ) ≤ (P.badSet.card : ℝ) * (n : ℝ) ^ 4)
+        have heq : (P.badSet.card : ℝ) * (n : ℝ) ^ 4 = (P.epsB : ℝ) * (n : ℝ) ^ 5 := by rw [heb_eq_top]; ring
+        linarith
+      have hDE_le : 12 * (DE.card : ℝ) ≤ (P.epsE : ℝ) * (n : ℝ) ^ 5 := by
+        have h := (by exact_mod_cast card_5subsets_containing_edge EP : 6 * (DE.card : ℝ) ≤ (EP.card : ℝ) * (n : ℝ) ^ 3)
+        have h2 : 2 * (EP.card : ℝ) = (P.badCrossOrdered : ℝ) := by exact_mod_cast hEP_card2
+        have h2n : 2 * (EP.card : ℝ) * (n : ℝ) ^ 3 = (P.badCrossOrdered : ℝ) * (n : ℝ) ^ 3 := by rw [← h2]
+        have heq : (P.badCrossOrdered : ℝ) * (n : ℝ) ^ 3 = (P.epsE : ℝ) * (n : ℝ) ^ 5 := by rw [hea_eq_top]; ring
+        linarith
+      linarith
+    have hbal80 : ∑ k : Fin 7, (((Finset.univ.filter (fun u : Fin n => P.part u = some k)).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2 := by
+      have heq : (P.bal : ℝ) = ∑ k : Fin 7, (((V k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 := by
+        unfold PartitionStats.bal; push_cast
+        refine Finset.sum_congr rfl fun j _ => ?_; simp [PartitionStats.w, V]
+      have h89 : (1 / 89 : ℝ) ^ 2 ≤ (1 / 80 : ℝ) ^ 2 := by norm_num
+      change ∑ k : Fin 7, (((V k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2
+      linarith
+    have hmaster := reorient_master_ineq hn1 T P.part v (c v) (hmax _) hbal80 EP hEP_spec
+      (((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) hErrT
+    let q : Fin 7 → ℝ := fun k =>
+      if k = 0 then pOutOf T V v (c v)
+      else (((V (p7Shift (c v) k)).filter (fun u => T.adj v u ≠ P7.adj (c v) (p7Shift (c v) k))).card : ℝ) /
+        ((V (p7Shift (c v) k)).card : ℝ)
+    have hcube := cubeSlope_half q (by simpa [q] using pOutOf_bounds T V v (c v)) (fun k hk0 => by
+      simp only [q, hk0, ↓reduceIte]
+      have hne : p7Shift (c v) k ≠ c v := fun h => hk0 ((p7Shift (c v)).injective (h.trans (p7Shift_zero (c v)).symm))
+      exact ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _), hc_half v (p7Shift (c v) k) hne⟩)
+    unfold cubeSlopeObj at hcube
+    -- Bound `M ≤ (1/7 + 1/89)*n`, `EP.card ≤ (1/2)*ea*n^2`, and `6*n^4 / n^5 ≤ 6 / 10^15`!
+    let M : ℕ := (Finset.univ : Finset (Fin 7)).sup (fun k => (V k).card)
+    change 0 ≤ (6 / 5 : ℝ) * (polyFull (corner0ToP q) - polyX0 (corner0ToP q)) -
+        (4 / 5 : ℝ) * (6 - polyX0 (corner0ToP q)) +
+        (1 / 6 : ℝ) * (∑ k ∈ Finset.univ.erase (0 : Fin 7), (q k) ^ 2) +
+        (7 : ℝ) ^ 5 * ((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) + 4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
+          (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5 at hmaster
+    have hM_le : (M : ℝ) ≤ (1 / 7 + 1 / 89 : ℝ) * (n : ℝ) := by
+      rcases Finset.exists_mem_eq_sup Finset.univ ⟨0, Finset.mem_univ 0⟩ (fun k => (V k).card) with ⟨k, _, hk⟩
+      dsimp only [M]; rw [hk]; exact (hwP_bounds k).2
+    have hEP_R : (EP.card : ℝ) = (P.epsE : ℝ) * (n : ℝ) ^ 2 / 2 := by
+      have h2 : 2 * (EP.card : ℝ) = (P.badCrossOrdered : ℝ) := by exact_mod_cast hEP_card2
+      linarith [hea_eq_top]
+    have hM3 : (M : ℝ) ^ 3 ≤ ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) ^ 3 := pow_le_pow_left₀ (Nat.cast_nonneg M) hM_le 3
+    have hEM3 : 4 * (EP.card : ℝ) * (M : ℝ) ^ 3 ≤ 2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 * (n : ℝ) ^ 5 := by
+      rw [hEP_R]
+      have h1 : 4 * ((P.epsE : ℝ) * (n : ℝ) ^ 2 / 2) * (M : ℝ) ^ 3 ≤
+          4 * ((P.epsE : ℝ) * (n : ℝ) ^ 2 / 2) * ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) ^ 3 := by gcongr
+      linarith [show 4 * ((P.epsE : ℝ) * (n : ℝ) ^ 2 / 2) * ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) ^ 3 =
+        2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 * (n : ℝ) ^ 5 by ring]
+    have hpert : (if P.part v = some (c v) ∨ P.part v = none then (0 : ℝ) else 6 * (n : ℝ) ^ 4) ≤ 6 * (n : ℝ) ^ 4 := by
+      split_ifs
+      · positivity
+      · exact le_refl _
+    have h6n : 6 * (n : ℝ) ^ 4 / (n : ℝ) ^ 5 ≤ 6 / 1000000000000000 := by
+      have h1 : 6 * (n : ℝ) ^ 4 / (n : ℝ) ^ 5 = 6 / (n : ℝ) := by
+        rw [show (n : ℝ) ^ 5 = (n : ℝ) * (n : ℝ) ^ 4 by ring,
+            mul_div_mul_right _ _ (ne_of_gt (pow_pos hn_pos 4))]
+      rw [h1]; exact div_le_div_of_nonneg_left (by norm_num) (by norm_num) hn_big
+    have hsum_eq : ∑ k ∈ Finset.univ.erase (0 : Fin 7), q k =
+        ∑ k ∈ Finset.univ.erase (c v),
+          (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) := by
+      have himg : (Finset.univ.erase (0 : Fin 7)).image (p7Shift (c v)) = Finset.univ.erase (c v) := by
+        ext z; simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true]
+        constructor
+        · rintro ⟨k, hk0, rfl⟩; exact fun h => hk0 ((p7Shift (c v)).injective (h.trans (p7Shift_zero (c v)).symm))
+        · intro hzr; exact ⟨(p7Shift (c v)).symm z, fun h => hzr (by rw [← (p7Shift (c v)).apply_symm_apply z, h, p7Shift_zero]), (p7Shift (c v)).apply_symm_apply z⟩
+      rw [← himg, Finset.sum_image (fun _ _ _ _ h => (p7Shift (c v)).injective h)]
+      refine Finset.sum_congr rfl fun k hk => by simp [q, (Finset.mem_erase.mp hk).1]
+    have hn5_pos : (0 : ℝ) < (n : ℝ) ^ 5 := pow_pos hn_pos 5
+    have hdiv_ub : (7 : ℝ) ^ 5 * ((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) +
+        4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
+        (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5 ≤ 6 / 5 := by
+      have h1 : ((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) + 4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
+          (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5 ≤
+          (P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12 + 2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 + 6 / 1000000000000000 := by
+        rw [add_div, add_div]
+        have ha : (((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) / (n : ℝ) ^ 5 = (P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12 :=
+          mul_div_cancel_right₀ _ (ne_of_gt hn5_pos)
+        have hb : 4 * (EP.card : ℝ) * (M : ℝ) ^ 3 / (n : ℝ) ^ 5 ≤ 2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 := by
+          rw [div_le_iff₀ hn5_pos]; exact hEM3
+        have hc' : (if P.part v = some (c v) ∨ P.part v = none then (0 : ℝ) else 6 * (n : ℝ) ^ 4) / (n : ℝ) ^ 5 ≤ 6 / 1000000000000000 :=
+          le_trans (div_le_div_of_nonneg_right hpert (le_of_lt hn5_pos)) h6n
+        linarith
+      have hnum : (7 : ℝ) ^ 5 * ((1 / 800 : ℝ) / 24 + (1 / 4800 : ℝ) / 12 +
+          2 * (1 / 4800 : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 + 6 / 1000000000000000) ≤ 6 / 5 := by norm_num
+      have hmono : (P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12 + 2 * (P.epsE : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 ≤
+          (1 / 800 : ℝ) / 24 + (1 / 4800 : ℝ) / 12 + 2 * (1 / 4800 : ℝ) * (1 / 7 + 1 / 89 : ℝ) ^ 3 := by
+        have hpos3 : (0 : ℝ) ≤ (1 / 7 + 1 / 89 : ℝ) ^ 3 := by positivity
+        nlinarith
+      have hmul_div : (7 : ℝ) ^ 5 * ((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) +
+          4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
+          (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5 =
+          (7 : ℝ) ^ 5 * (((((P.epsB : ℝ) / 24 + (P.epsE : ℝ) / 12) * (n : ℝ) ^ 5) +
+            4 * (EP.card : ℝ) * (M : ℝ) ^ 3 +
+            (if P.part v = some (c v) ∨ P.part v = none then 0 else 6 * (n : ℝ) ^ 4)) / (n : ℝ) ^ 5) := by ring
+      rw [hmul_div]; nlinarith
+    rw [← hsum_eq]; linarith
+  -- Step 3 (Absorb `B` and moved vertices into `c : Fin n → Fin 7`, creating total partition `A` with `B_A = ∅`)!
+  let Moved : Finset (Fin n) := Finset.univ.filter fun v => (P.part v).isSome ∧ P.part v ≠ some (c v)
+  let Bmove : Finset (Fin n) := P.badSet ∪ Moved
+  -- In `P₇`, any two distinct vertices `i ≠ r` disagree on 3 of the other 5 vertices!
+  have hP7_disagree3 : ∀ i r : Fin 7, i ≠ r →
+      (((Finset.univ.erase i).erase r).filter (fun k => P7.adj i k ≠ P7.adj r k)).card = 3 := by
+    decide +kernel
+  -- Every moved vertex `v ∈ Moved` (`P.part v = some i`, `c v = r ≠ i`) has at least `(9/5) * (1/7 - 1/89) * n`
+  -- bad crossing neighbors in `V \ B` under `P`!
+  have hMoved_deg : ∀ v ∈ Moved,
+      (((Finset.univ : Finset (Fin n)).filter fun u =>
+        match P.part v, P.part u with
+        | some i, some k => i ≠ k ∧ T.adj v u ≠ P7.adj i k
+        | _, _ => false).card : ℝ) ≥ (4 / 17 : ℝ) * (n : ℝ) := by
+    intro v hvM
+    rcases (Finset.mem_filter.mp hvM).2 with ⟨hsome, hne_c⟩
+    rcases Option.isSome_iff_exists.mp hsome with ⟨i, hpi⟩
+    have hir : i ≠ c v := fun h => hne_c (by rw [hpi, h])
+    let Sdiff := ((Finset.univ.erase i).erase (c v)).filter (fun k => P7.adj i k ≠ P7.adj (c v) k)
+    have hSdiff_card : Sdiff.card = 3 := hP7_disagree3 i (c v) hir
+    let BadP := (Finset.univ : Finset (Fin n)).filter fun u =>
+      match P.part v, P.part u with
+      | some a, some b => a ≠ b ∧ T.adj v u ≠ P7.adj a b
+      | _, _ => false
+    have hsub : Sdiff.biUnion (fun k => (V k).filter (fun u => T.adj v u = P7.adj (c v) k)) ⊆ BadP := by
+      intro u hu
+      rcases Finset.mem_biUnion.mp hu with ⟨k, hkS, huF⟩
+      rcases Finset.mem_filter.mp huF with ⟨huV, huadj⟩
+      have hpk : P.part u = some k := (Finset.mem_filter.mp huV).2
+      have hki : k ≠ i := (Finset.mem_erase.mp (Finset.erase_subset (c v) _ (Finset.mem_filter.mp hkS).1)).1
+      have hdis : P7.adj i k ≠ P7.adj (c v) k := (Finset.mem_filter.mp hkS).2
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      simp only [hpi, hpk, huadj]; exact ⟨Ne.symm hki, Ne.symm hdis⟩
+    have hdisj : ∀ a ∈ Sdiff, ∀ b ∈ Sdiff, a ≠ b →
+        Disjoint ((V a).filter (fun u => T.adj v u = P7.adj (c v) a))
+                 ((V b).filter (fun u => T.adj v u = P7.adj (c v) b)) :=
+      fun a _ b _ hab => Disjoint.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _) (hV_disj a b hab)
+    have hcard_ge : (∑ k ∈ Sdiff, (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ)) ≤ (BadP.card : ℝ) := by
+      have hc := Finset.card_le_card hsub
+      rw [Finset.card_biUnion hdisj] at hc
+      exact_mod_cast hc
+    -- For each `k ∈ Sdiff`: `|V k ∩ {T.adj v u = P7(c v, k)}| = (1 - d_k^P(v)) * |V k| ≥ (1 - d_k^P(v)) * (1/7 - 1/89) * n`!
+    have heach_k : ∀ k ∈ Sdiff,
+        (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ) ≥
+          (1 - (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) *
+            ((1 / 7 - 1 / 89 : ℝ) * (n : ℝ)) := by
+      intro k _
+      have hdisjF : Disjoint ((V k).filter (fun u => T.adj v u = P7.adj (c v) k))
+          ((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)) := by
+        rw [Finset.disjoint_left]; intro u h1 h2; exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+      have hunionF : (V k).filter (fun u => T.adj v u = P7.adj (c v) k) ∪
+          (V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k) = V k := by
+        ext u; simp only [Finset.mem_union, Finset.mem_filter]; tauto
+      have hsumF : (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ) +
+          (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) = ((V k).card : ℝ) := by
+        exact_mod_cast (by rw [← Finset.card_union_of_disjoint hdisjF, hunionF])
+      have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
+      have hfac_nn : 0 ≤ 1 - (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) := by
+        have hle : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤ ((V k).card : ℝ) := by linarith [Nat.cast_nonneg ((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card]
+        rw [sub_nonneg, div_le_one hposR]; exact hle
+      have heq : (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ) =
+          (1 - (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) * ((V k).card : ℝ) := by
+        rw [sub_mul, one_mul, div_mul_cancel₀ _ (ne_of_gt hposR)]; linarith
+      rw [heq]; exact mul_le_mul_of_nonneg_left (hwP_bounds k).1 hfac_nn
+    have hsum_d_le : ∑ k ∈ Sdiff, (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) ≤ 6 / 5 :=
+      le_trans (Finset.sum_le_sum_of_subset_of_nonneg (fun k hk => Finset.mem_erase.mpr
+        ⟨(Finset.mem_erase.mp (Finset.mem_filter.mp hk).1).1, Finset.mem_univ _⟩) (fun _ _ _ => div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))) (hP_sum_d v)
+    have hsum_ge := Finset.sum_le_sum heach_k
+    rw [← Finset.sum_mul, Finset.sum_sub_distrib, Finset.sum_const, hSdiff_card, nsmul_eq_mul] at hsum_ge
+    push_cast at hsum_ge
+    have hnum : (4 / 17 : ℝ) ≤ (3 - 6 / 5 : ℝ) * (1 / 7 - 1 / 89 : ℝ) := by norm_num
+    change (BadP.card : ℝ) ≥ (4 / 17 : ℝ) * (n : ℝ)
+    nlinarith
+  -- Deduce `|Moved| / n ≤ (17 / 4) * ea_P` AND `|E_stay| + (4/17)*|Moved|*n ≤ P.badCrossOrdered`!
+  let E_stay := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
+    uv.1 ∉ Bmove ∧ uv.2 ∉ Bmove ∧
+    match P.part uv.1, P.part uv.2 with
+    | some a, some b => a ≠ b ∧ T.adj uv.1 uv.2 ≠ P7.adj a b
+    | _, _ => false
+  have hStay_Mov : (E_stay.card : ℝ) + (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (P.badCrossOrdered : ℝ) := by
+    let E_all := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
+      match P.part uv.1, P.part uv.2 with
+      | some a, some b => a ≠ b ∧ T.adj uv.1 uv.2 ≠ P7.adj a b
+      | _, _ => false
+    let E_mov := E_all.filter fun uv => uv.1 ∈ Moved
+    have hdisj_SM : Disjoint E_stay E_mov := by
+      rw [Finset.disjoint_left]; intro uv h1 h2
+      exact (Finset.mem_filter.mp h1).2.1 (Finset.mem_union_right _ (Finset.mem_filter.mp h2).2)
+    have hsub_SM : E_stay ∪ E_mov ⊆ E_all :=
+      Finset.union_subset (fun uv huv => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp huv).2.2.2⟩) (Finset.filter_subset _ _)
+    have hcard_le : E_stay.card + E_mov.card ≤ E_all.card := by
+      rw [← Finset.card_union_of_disjoint hdisj_SM]; exact Finset.card_le_card hsub_SM
+    have hEmov_eq : E_mov.card = ∑ v ∈ Moved, ((Finset.univ : Finset (Fin n)).filter fun u =>
+        match P.part v, P.part u with
+        | some i, some k => i ≠ k ∧ T.adj v u ≠ P7.adj i k | _, _ => false).card := by
+      rw [Finset.card_eq_sum_ones, ← Finset.sum_fiberwise_of_maps_to (g := Prod.fst) (t := Moved) (fun uv huv => (Finset.mem_filter.mp huv).2)]
+      refine Finset.sum_congr rfl fun v hv => ?_
+      rw [← Finset.card_eq_sum_ones]
+      refine Finset.card_bij (fun uv _ => uv.2) ?_ ?_ ?_
+      · intro uv huv; rcases Finset.mem_filter.mp huv with ⟨hM, rfl⟩
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp (Finset.mem_filter.mp hM).1).2⟩
+      · intro p1 hp1 p2 hp2 h2; exact Prod.ext ((Finset.mem_filter.mp hp1).2.trans (Finset.mem_filter.mp hp2).2.symm) h2
+      · intro u hu; exact ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
+          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩, hv⟩, rfl⟩, rfl⟩
+    have hEmov_ge : (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (E_mov.card : ℝ) := by
+      rw [hEmov_eq, Nat.cast_sum]
+      calc (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ)
+          = ∑ _v ∈ Moved, (4 / 17 : ℝ) * (n : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul]; ring
+        _ ≤ _ := Finset.sum_le_sum hMoved_deg
+    have hEall_eq : E_all.card = P.badCrossOrdered := by unfold PartitionStats.badCrossOrdered; congr 1
+    rw [hEall_eq] at hcard_le
+    have hcR : (E_stay.card : ℝ) + (E_mov.card : ℝ) ≤ (P.badCrossOrdered : ℝ) := by exact_mod_cast hcard_le
+    linarith
+  have hMoved_le : (Moved.card : ℝ) ≤ (17 / 4 : ℝ) * (P.epsE : ℝ) * (n : ℝ) := by
+    have h1 : (4 / 17 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (P.badCrossOrdered : ℝ) := by linarith [Nat.cast_nonneg E_stay.card]
+    rw [hea_eq_top] at h1
+    nlinarith [hn_pos]
+  have hBmove_le : (Bmove.card : ℝ) ≤ ((P.epsB : ℝ) + (17 / 4 : ℝ) * (P.epsE : ℝ)) * (n : ℝ) := by
+    have hu : (Bmove.card : ℝ) ≤ (P.badSet.card : ℝ) + (Moved.card : ℝ) := by exact_mod_cast Finset.card_union_le P.badSet Moved
+    linarith [heb_eq_top]
+  -- Now define the total partition `A` (`partA := c`, fibers `VA k := partFiber c k`) and verify its 4 invariants:
+  --   (A1) `bal_A ≤ (1 / 80)^2`,
+  --   (A2) `∀ v, |badNeighOf T c v| ≤ (1 / 5) * n`,
+  --   (A3) `∀ v, ∀ k ≠ c v, |bad'_k(v)| / |VA k| ≤ 13 / 25`,
+  --   (A4) `2 * (badEdges T c).card ≤ (1 / 2000) * n^2`!
+  let VA (k : Fin 7) : Finset (Fin n) := partFiber c k
+  -- (A1) Balance of `VA`: `∑_k |(|VA k| - |V k|)| ≤ |B| + 2 * |Moved|`!
+  have hbal_A : ∑ k : Fin 7, (((VA k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2 := by
+    have hdiff_each : ∀ k : Fin 7, |((VA k).card : ℝ) - ((V k).card : ℝ)| ≤
+        (((VA k) \ (V k)).card : ℝ) + (((V k) \ (VA k)).card : ℝ) := by
+      intro k
+      have h1 := Finset.card_sdiff_add_card_inter (VA k) (V k)
+      have h2 := Finset.card_sdiff_add_card_inter (V k) (VA k)
+      rw [Finset.inter_comm] at h2
+      have h1R : (((VA k) \ (V k)).card : ℝ) + (((VA k) ∩ (V k)).card : ℝ) = ((VA k).card : ℝ) := by exact_mod_cast h1
+      have h2R : (((V k) \ (VA k)).card : ℝ) + (((VA k) ∩ (V k)).card : ℝ) = ((V k).card : ℝ) := by exact_mod_cast h2
+      rw [abs_le]; constructor <;> linarith [Nat.cast_nonneg ((VA k) \ (V k)).card, Nat.cast_nonneg ((V k) \ (VA k)).card]
+    have hsum_add : ∑ k : Fin 7, ((VA k) \ (V k)).card ≤ Bmove.card := by
+      have hdisj : ∀ a ∈ (Finset.univ : Finset (Fin 7)), ∀ b ∈ (Finset.univ : Finset (Fin 7)), a ≠ b →
+          Disjoint ((VA a) \ (V a)) ((VA b) \ (V b)) := fun a _ b _ hab => by
+        rw [Finset.disjoint_left]; intro u h1 h2
+        have ca := (Finset.mem_filter.mp (Finset.mem_sdiff.mp h1).1).2
+        have cb := (Finset.mem_filter.mp (Finset.mem_sdiff.mp h2).1).2
+        exact hab (ca.symm.trans cb)
+      rw [← Finset.card_biUnion hdisj]
+      refine Finset.card_le_card fun u hu => ?_
+      rcases Finset.mem_biUnion.mp hu with ⟨k, _, huk⟩
+      rcases Finset.mem_sdiff.mp huk with ⟨huA, huNotV⟩
+      have hcu : c u = k := (Finset.mem_filter.mp huA).2
+      cases hp : P.part u with
+      | none => exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩)
+      | some j =>
+        refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], ?_⟩)
+        intro heq; apply huNotV; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcu ▸ heq⟩
+    have hsum_rem : ∑ k : Fin 7, ((V k) \ (VA k)).card ≤ Moved.card := by
+      have hdisj : ∀ a ∈ (Finset.univ : Finset (Fin 7)), ∀ b ∈ (Finset.univ : Finset (Fin 7)), a ≠ b →
+          Disjoint ((V a) \ (VA a)) ((V b) \ (VA b)) := fun a _ b _ hab =>
+        Disjoint.mono Finset.sdiff_subset Finset.sdiff_subset (hV_disj a b hab)
+      rw [← Finset.card_biUnion hdisj]
+      refine Finset.card_le_card fun u hu => ?_
+      rcases Finset.mem_biUnion.mp hu with ⟨k, _, huk⟩
+      rcases Finset.mem_sdiff.mp huk with ⟨huV, huNotA⟩
+      have hpu : P.part u = some k := (Finset.mem_filter.mp huV).2
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hpu], fun heq => huNotA ?_⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Option.some.inj (heq.symm.trans hpu)⟩
+    -- Let `δ k := |VA k|/n - |V k|/n`, so `∑ |δ k| ≤ (Bmove + Moved)/n ≤ eb + (17/2)*ea ≤ 2*(eb + 6*ea)`!
+    let u_var : ℝ := (P.epsB : ℝ) + 6 * (P.epsE : ℝ)
+    have hu_nn : 0 ≤ u_var := by dsimp [u_var]; linarith
+    have hsum_delta : ∑ k : Fin 7, |((VA k).card : ℝ) / (n : ℝ) - ((V k).card : ℝ) / (n : ℝ)| ≤ 2 * u_var := by
+      have h1 : ∀ k : Fin 7, |((VA k).card : ℝ) / (n : ℝ) - ((V k).card : ℝ) / (n : ℝ)| =
+          |((VA k).card : ℝ) - ((V k).card : ℝ)| / (n : ℝ) := fun k => by
+        rw [← sub_div, abs_div, abs_of_pos hn_pos]
+      simp_rw [h1, ← Finset.sum_div]
+      rw [div_le_iff₀ hn_pos]
+      have haddR : ∑ k : Fin 7, (((VA k) \ (V k)).card : ℝ) ≤ (Bmove.card : ℝ) := by exact_mod_cast hsum_add
+      have hremR : ∑ k : Fin 7, (((V k) \ (VA k)).card : ℝ) ≤ (Moved.card : ℝ) := by exact_mod_cast hsum_rem
+      have hsum_le : ∑ k : Fin 7, |((VA k).card : ℝ) - ((V k).card : ℝ)| ≤ (Bmove.card : ℝ) + (Moved.card : ℝ) := by
+        calc _ ≤ ∑ k : Fin 7, ((((VA k) \ (V k)).card : ℝ) + (((V k) \ (VA k)).card : ℝ)) := Finset.sum_le_sum fun k _ => hdiff_each k
+          _ = (∑ k : Fin 7, (((VA k) \ (V k)).card : ℝ)) + ∑ k : Fin 7, (((V k) \ (VA k)).card : ℝ) := Finset.sum_add_distrib
+          _ ≤ (Bmove.card : ℝ) + (Moved.card : ℝ) := by linarith
+      dsimp [u_var]; nlinarith
+    -- Triangle inequality: `∑ ((w_k - 1/7) + δ_k)^2 ≤ (sqrt(bal_P) + 2*u_var)^2 ≤ (1/80)^2`!
+    -- Without `sqrt`: `∑ (x_k + δ_k)^2 = ∑ x_k^2 + 2 ∑ x_k δ_k + ∑ δ_k^2`, and by Cauchy-Schwarz + `∑ δ_k^2 ≤ (∑ |δ_k|)^2 ≤ (2*u)^2`:
+    -- Wait: let `B0 := 1/80 - 2*u_var ≥ 0` (since `20*u_var ≤ 1/40 ⇒ u_var ≤ 1/800 ⇒ 2*u_var ≤ 1/400 < 1/80`!).
+    -- We have `bal_P ≤ 1/8000 - u_var/10 ≤ B0^2`!
+    -- And `2 * ∑ x_k δ_k ≤ 2 * (∑ x_k^2 / (2*B0) * ... )` — even simpler:
+    -- `2 * x_k * δ_k ≤ (|δ_k| / B0) * x_k^2 + B0 * |δ_k|`? NO, just AM-GM with scalar `t = 2*u_var / B0`:
+    --   `∑ (x_k + δ_k)^2 ≤ (1 + t) * ∑ x_k^2 + (1 + 1/t) * ∑ δ_k^2`? Even simpler without `t = 0` case split:
+    --   For ANY `B0 > 0`, `2 * (∑ x_k * δ_k) ≤ (2*u_var / B0) * (∑ x_k^2) + (B0 / (2*u_var)) * ...`
+    --   Best (ZERO division by `u_var`!): `∀ k, 2 * x_k * δ_k ≤ 2 * |x_k| * |δ_k|`, and `(∑ |x_k| * |δ_k|)^2 ≤ (∑ x_k^2) * (∑ δ_k^2) ≤ B0^2 * (2*u_var)^2`,
+    --   so `∑ |x_k| * |δ_k| ≤ B0 * (2*u_var)`!!
+    let B0 : ℝ := 1 / 80 - 2 * u_var
+    have hu_le : u_var ≤ 1 / 800 := by dsimp [u_var]; linarith
+    have hB0_nn : 0 ≤ B0 := by dsimp [B0]; linarith
+    have hbal_B0 : (P.bal : ℝ) ≤ B0 ^ 2 := by
+      dsimp [B0, u_var] at hstabR hu_nn ⊢
+      nlinarith [sq_nonneg ((P.epsB : ℝ) + 6 * (P.epsE : ℝ))]
+    have hbalP_eq : (P.bal : ℝ) = ∑ k : Fin 7, (((V k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 := by
+      unfold PartitionStats.bal; push_cast
+      refine Finset.sum_congr rfl fun j _ => ?_; simp [PartitionStats.w, V]
+    let x (k : Fin 7) : ℝ := ((V k).card : ℝ) / (n : ℝ) - 1 / 7
+    let δ (k : Fin 7) : ℝ := ((VA k).card : ℝ) / (n : ℝ) - ((V k).card : ℝ) / (n : ℝ)
+    have hsum_δ2 : ∑ k : Fin 7, (δ k) ^ 2 ≤ (2 * u_var) ^ 2 := by
+      have h1 : ∑ k : Fin 7, (δ k) ^ 2 ≤ (∑ k : Fin 7, |δ k|) ^ 2 := by
+        have hpt : ∀ k : Fin 7, (δ k) ^ 2 ≤ |δ k| * (∑ j : Fin 7, |δ j|) := fun k => by
+          rw [← sq_abs, sq]
+          exact mul_le_mul_of_nonneg_left
+            (Finset.single_le_sum (f := fun j : Fin 7 => |δ j|) (fun _ _ => abs_nonneg _) (Finset.mem_univ k))
+            (abs_nonneg _)
+        calc ∑ k : Fin 7, (δ k) ^ 2
+            ≤ ∑ k : Fin 7, |δ k| * (∑ j : Fin 7, |δ j|) := Finset.sum_le_sum fun k _ => hpt k
+          _ = (∑ k : Fin 7, |δ k|) * (∑ j : Fin 7, |δ j|) := by rw [← Finset.sum_mul]
+          _ = (∑ k : Fin 7, |δ k|) ^ 2 := by rw [sq]
+      have h2 : (∑ k : Fin 7, |δ k|) ^ 2 ≤ (2 * u_var) ^ 2 :=
+        pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ => abs_nonneg _) hsum_delta 2
+      linarith
+    have hcross_sq : (∑ k : Fin 7, x k * δ k) ^ 2 ≤ (B0 * (2 * u_var)) ^ 2 := by
+      have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin 7)) x δ
+      have hx2 : ∑ k : Fin 7, (x k) ^ 2 ≤ B0 ^ 2 := by rw [← hbalP_eq]; exact hbal_B0
+      have h1 : (∑ k : Fin 7, (x k) ^ 2) * (∑ k : Fin 7, (δ k) ^ 2) ≤ B0 ^ 2 * (2 * u_var) ^ 2 :=
+        mul_le_mul hx2 hsum_δ2 (Finset.sum_nonneg fun _ _ => sq_nonneg _) (sq_nonneg B0)
+      linarith [show B0 ^ 2 * (2 * u_var) ^ 2 = (B0 * (2 * u_var)) ^ 2 by ring]
+    have hcross_le : ∑ k : Fin 7, x k * δ k ≤ B0 * (2 * u_var) := by
+      by_contra hlt; push Not at hlt
+      nlinarith [mul_nonneg hB0_nn hu_nn]
+    have hexp : ∑ k : Fin 7, (((VA k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 =
+        (∑ k : Fin 7, (x k) ^ 2) + 2 * (∑ k : Fin 7, x k * δ k) + ∑ k : Fin 7, (δ k) ^ 2 := by
+      have hpt : ∀ k : Fin 7, (((VA k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 = (x k) ^ 2 + 2 * (x k * δ k) + (δ k) ^ 2 := fun k => by
+        dsimp [x, δ]; ring
+      simp_rw [hpt, Finset.sum_add_distrib, ← Finset.mul_sum]
+    rw [hexp]
+    have hx2 : ∑ k : Fin 7, (x k) ^ 2 ≤ B0 ^ 2 := by rw [← hbalP_eq]; exact hbal_B0
+    have hB0_id : B0 ^ 2 + 2 * (B0 * (2 * u_var)) + (2 * u_var) ^ 2 = (1 / 80 : ℝ) ^ 2 := by dsimp [B0]; ring
+    linarith
+  -- (A2) Initial max bad degree in `A`: `∀ v, |badNeighOf T c v| ≤ (1 / 5) * n`!
+  have hdmax_init : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ (1 / 5 : ℝ) * (n : ℝ) := by
+    intro v
+    have hsub : badNeighOf T c v ⊆ Bmove ∪ (Finset.univ.erase (c v)).biUnion
+        (fun k => (V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)) := by
+      intro u hu
+      rcases (Finset.mem_filter.mp hu).2 with ⟨hcu, hadj⟩
+      by_cases huB : u ∈ Bmove
+      · exact Finset.mem_union_left _ huB
+      · refine Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨c u, Finset.mem_erase.mpr ⟨Ne.symm hcu, Finset.mem_univ _⟩, ?_⟩)
+        have hpu : P.part u = some (c u) := by
+          cases hp : P.part u with
+          | none => exfalso; exact huB (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
+          | some j =>
+            by_contra hne; exact huB (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], by rw [hp]; exact hne⟩))
+        exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpu⟩, hadj⟩
+    have hc_le : ((badNeighOf T c v).card : ℝ) ≤ (Bmove.card : ℝ) +
+        ∑ k ∈ Finset.univ.erase (c v), (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) := by
+      have h1 : (badNeighOf T c v).card ≤ Bmove.card +
+          ∑ k ∈ Finset.univ.erase (c v), ((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card :=
+        le_trans (Finset.card_le_card hsub) (le_trans (Finset.card_union_le _ _) (Nat.add_le_add_left Finset.card_biUnion_le _))
+      exact_mod_cast h1
+    have hsum_le : ∑ k ∈ Finset.univ.erase (c v), (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤
+        ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * (6 / 5 : ℝ) := by
+      have hpt : ∀ k ∈ Finset.univ.erase (c v),
+          (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤
+          ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by
+        intro k _
+        have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
+        have heq : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) =
+            ((V k).card : ℝ) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by
+          exact (mul_div_cancel₀ _ (ne_of_gt hposR)).symm
+        rw [heq]; exact mul_le_mul_of_nonneg_right (hwP_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+      calc _ ≤ ∑ k ∈ Finset.univ.erase (c v), ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) *
+              ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := Finset.sum_le_sum hpt
+        _ = ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * ∑ k ∈ Finset.univ.erase (c v),
+              ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by rw [← Finset.mul_sum]
+        _ ≤ ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) * (6 / 5 : ℝ) := mul_le_mul_of_nonneg_left (hP_sum_d v) (mul_nonneg (by norm_num) (le_of_lt hn_pos))
+    have hBm_1800 : (Bmove.card : ℝ) ≤ (1 / 800 : ℝ) * (n : ℝ) := by
+      have : (P.epsB : ℝ) + (17 / 4 : ℝ) * (P.epsE : ℝ) ≤ 1 / 800 := by linarith
+      nlinarith
+    have hnum : (1 / 800 : ℝ) + (1 / 7 + 1 / 89 : ℝ) * (6 / 5 : ℝ) ≤ 1 / 5 := by norm_num
+    nlinarith
+  -- (A3) Initial per-part bad fraction in `A`: `∀ v, ∀ k ≠ c v, d'_k(v) ≤ 13 / 25`!
+  have hwA_bounds : ∀ k : Fin 7, (73 / 560 : ℝ) * (n : ℝ) ≤ ((VA k).card : ℝ) ∧
+      ((VA k).card : ℝ) ≤ (87 / 560 : ℝ) * (n : ℝ) := fun k => by
+    have hsq : (((VA k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ (1 / 80 : ℝ) ^ 2 :=
+      le_trans (Finset.single_le_sum (f := fun j : Fin 7 => (((VA j).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ k)) hbal_A
+    have habs : -(1 / 80 : ℝ) ≤ ((VA k).card : ℝ) / (n : ℝ) - 1 / 7 ∧
+        ((VA k).card : ℝ) / (n : ℝ) - 1 / 7 ≤ 1 / 80 := by
+      constructor <;> nlinarith [sq_nonneg (((VA k).card : ℝ) / (n : ℝ) - 1 / 7 + 1 / 80),
+                                 sq_nonneg (((VA k).card : ℝ) / (n : ℝ) - 1 / 7 - 1 / 80)]
+    have hmul : (((VA k).card : ℝ) / (n : ℝ)) * (n : ℝ) = ((VA k).card : ℝ) := div_mul_cancel₀ _ (ne_of_gt hn_pos)
+    constructor <;> nlinarith
+  have hVA_pos : ∀ k : Fin 7, 0 < (VA k).card := fun k => by
+    have : (0 : ℝ) < ((VA k).card : ℝ) := by linarith [(hwA_bounds k).1]
+    exact Nat.cast_pos.mp this
+  have hdk_init : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
+      (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ) ≤ 13 / 25 := by
+    intro v k hkr
+    have hVA_ge : (V k).card ≤ (VA k).card + Moved.card := by
+      have h1 := Finset.card_sdiff_add_card_inter (V k) (VA k)
+      have hsub : (V k) \ (VA k) ⊆ Moved := fun u hu => by
+        rcases Finset.mem_sdiff.mp hu with ⟨huV, huNotA⟩
+        have hpu : P.part u = some k := (Finset.mem_filter.mp huV).2
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hpu], fun h => huNotA (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Option.some.inj (h.symm.trans hpu)⟩)⟩
+      have h2 := Finset.card_le_card hsub
+      have h3 : ((V k) ∩ (VA k)).card ≤ (VA k).card := Finset.card_le_card Finset.inter_subset_right
+      omega
+    have hbad_le : ((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card ≤
+        ((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card + Bmove.card := by
+      have hsub : (VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k) ⊆
+          (V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k) ∪ Bmove := by
+        intro u hu
+        rcases Finset.mem_filter.mp hu with ⟨huA, hadj⟩
+        have hcu : c u = k := (Finset.mem_filter.mp huA).2
+        by_cases huB : u ∈ Bmove
+        · exact Finset.mem_union_right _ huB
+        · refine Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hadj⟩)
+          cases hp : P.part u with
+          | none => exfalso; exact huB (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
+          | some j =>
+            by_contra hne; exact huB (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], by rw [hcu]; exact hne⟩))
+      exact le_trans (Finset.card_le_card hsub) (Finset.card_union_le _ _)
+    have hbadR : (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤
+        (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) + (Bmove.card : ℝ) := by exact_mod_cast hbad_le
+    have hVAR : ((V k).card : ℝ) ≤ ((VA k).card : ℝ) + (Moved.card : ℝ) := by exact_mod_cast hVA_ge
+    have hhalf : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤ (1 / 2 : ℝ) * ((V k).card : ℝ) := by
+      have h := hc_half v k hkr
+      have hpos := Nat.cast_pos.mpr (hV_pos k)
+      rw [div_le_iff₀ hpos] at h; linarith
+    have hposA : (0 : ℝ) < ((VA k).card : ℝ) := Nat.cast_pos.mpr (hVA_pos k)
+    rw [div_le_iff₀ hposA]
+    -- Need `(1/2)*|V k| + |Bmove| ≤ (13/25)*(|V k| - |Moved|)` ↔ `|Bmove| + (13/25)*|Moved| ≤ (1/50)*|V k|`!
+    have hBm_bound : (Bmove.card : ℝ) + (13 / 25 : ℝ) * (Moved.card : ℝ) ≤ (1 / 50 : ℝ) * ((V k).card : ℝ) := by
+      have h1 : (Bmove.card : ℝ) + (13 / 25 : ℝ) * (Moved.card : ℝ) ≤
+          ((P.epsB : ℝ) + (38 / 25 : ℝ) * (17 / 4 : ℝ) * (P.epsE : ℝ)) * (n : ℝ) := by linarith
+      have hnum : (1 / 800 : ℝ) + (38 / 25 : ℝ) * (17 / 4 : ℝ) * (1 / 4800 : ℝ) ≤ (1 / 50 : ℝ) * (1 / 7 - 1 / 89 : ℝ) := by
+        norm_num
+      have h2 : (P.epsB : ℝ) + (38 / 25 : ℝ) * (17 / 4 : ℝ) * (P.epsE : ℝ) ≤ (1 / 50 : ℝ) * (1 / 7 - 1 / 89 : ℝ) := by
+        linarith
+      have hVk_lb := (hwP_bounds k).1
+      nlinarith [hn_pos]
+    linarith
+  -- (A4) Bad crossing density in `A`: `2 * (badEdges T c).card ≤ (1 / 2000) * n^2`!
+  have hea_A : (2 * (badEdges T c).card : ℝ) ≤ (1 / 2000 : ℝ) * (n : ℝ) ^ 2 := by
+    let AllA := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
+      c uv.1 ≠ c uv.2 ∧ T.adj uv.1 uv.2 ≠ P7.adj (c uv.1) (c uv.2)
+    have hAllA_card : AllA.card = 2 * (badEdges T c).card := by
+      rw [← sum_card_badNeighOf_eq]
+      simp only [badNeighOf, AllA, Finset.card_filter]
+      exact (Fintype.sum_prod_type _).symm
+    -- Every `(x, y) ∈ AllA` is EITHER in `E_stay`, OR `x ∈ Bmove` (with `y ∈ badNeighOf T c x`),
+    -- OR `y ∈ Bmove` (with `x ∈ badNeighOf T c y`)!
+    have hsub : AllA ⊆ E_stay ∪
+        (Bmove.biUnion fun x => (badNeighOf T c x).image fun y => (x, y)) ∪
+        (Bmove.biUnion fun y => (badNeighOf T c y).image fun x => (x, y)) := by
+      intro uv huv
+      rcases (Finset.mem_filter.mp huv).2 with ⟨hcne, hadj⟩
+      by_cases h1 : uv.1 ∈ Bmove
+      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_biUnion.mpr
+          ⟨uv.1, h1, Finset.mem_image.mpr ⟨uv.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcne, hadj⟩, rfl⟩⟩))
+      · by_cases h2 : uv.2 ∈ Bmove
+        · exact Finset.mem_union_right _ (Finset.mem_biUnion.mpr
+            ⟨uv.2, h2, Finset.mem_image.mpr ⟨uv.1, Finset.mem_filter.mpr
+              ⟨Finset.mem_univ _, Ne.symm hcne, flip_ne_adj T c hcne hadj⟩, rfl⟩⟩)
+        · refine Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1, h2, ?_⟩))
+          have hp1 : P.part uv.1 = some (c uv.1) := by
+            cases hp : P.part uv.1 with
+            | none => exfalso; exact h1 (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
+            | some j => by_contra hne; exact h1 (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], by rw [hp]; exact hne⟩))
+          have hp2 : P.part uv.2 = some (c uv.2) := by
+            cases hp : P.part uv.2 with
+            | none => exfalso; exact h2 (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
+            | some j => by_contra hne; exact h2 (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], by rw [hp]; exact hne⟩))
+          simp [hp1, hp2, hcne, hadj]
+    have hc_le : (AllA.card : ℝ) ≤ (E_stay.card : ℝ) + 2 * (Bmove.card : ℝ) * ((1 / 5 : ℝ) * (n : ℝ)) := by
+      have hbi1 : (Bmove.biUnion fun x => (badNeighOf T c x).image fun y => (x, y)).card ≤
+          ∑ x ∈ Bmove, (badNeighOf T c x).card :=
+        le_trans Finset.card_biUnion_le (Finset.sum_le_sum fun _ _ => Finset.card_image_le)
+      have hbi2 : (Bmove.biUnion fun y => (badNeighOf T c y).image fun x => (x, y)).card ≤
+          ∑ y ∈ Bmove, (badNeighOf T c y).card :=
+        le_trans Finset.card_biUnion_le (Finset.sum_le_sum fun _ _ => Finset.card_image_le)
+      have hnat : AllA.card ≤ E_stay.card + 2 * ∑ x ∈ Bmove, (badNeighOf T c x).card := by
+        have h1 := Finset.card_le_card hsub
+        have h2 := Finset.card_union_le
+          (E_stay ∪ (Bmove.biUnion fun x => (badNeighOf T c x).image fun y => (x, y)))
+          (Bmove.biUnion fun y => (badNeighOf T c y).image fun x => (x, y))
+        have h3 := Finset.card_union_le E_stay
+          (Bmove.biUnion fun x => (badNeighOf T c x).image fun y => (x, y))
+        omega
+      have hsumR : (∑ x ∈ Bmove, ((badNeighOf T c x).card : ℝ)) ≤ (Bmove.card : ℝ) * ((1 / 5 : ℝ) * (n : ℝ)) := by
+        calc _ ≤ ∑ _x ∈ Bmove, ((1 / 5 : ℝ) * (n : ℝ)) := Finset.sum_le_sum fun x _ => hdmax_init x
+          _ = (Bmove.card : ℝ) * ((1 / 5 : ℝ) * (n : ℝ)) := by rw [Finset.sum_const, nsmul_eq_mul]
+      have hnatR : (AllA.card : ℝ) ≤ (E_stay.card : ℝ) + 2 * ∑ x ∈ Bmove, ((badNeighOf T c x).card : ℝ) := by
+        exact_mod_cast hnat
+      linarith
+    -- Now combine `hStay_Mov` (`|E_stay| + (4/17)*|Moved|*n ≤ ea_P * n^2`) with `|Bmove| ≤ |B| + |Moved|`!
+    have hBm_sum : (Bmove.card : ℝ) ≤ (P.badSet.card : ℝ) + (Moved.card : ℝ) := by exact_mod_cast Finset.card_union_le P.badSet Moved
+    have hAllA_R : (2 * (badEdges T c).card : ℝ) = (AllA.card : ℝ) := by exact_mod_cast hAllA_card.symm
+    rw [hAllA_R]
+    have h1 : (AllA.card : ℝ) ≤ (P.badCrossOrdered : ℝ) + (2 / 5 : ℝ) * (P.badSet.card : ℝ) * (n : ℝ) +
+        (14 / 85 : ℝ) * (Moved.card : ℝ) * (n : ℝ) := by nlinarith [hn_pos]
+    have h2 : (14 / 85 : ℝ) * (Moved.card : ℝ) * (n : ℝ) ≤ (7 / 10 : ℝ) * (P.epsE : ℝ) * (n : ℝ) ^ 2 := by
+      nlinarith [hMoved_le, hn_pos]
+    have h3 : (2 / 5 : ℝ) * (P.epsB : ℝ) + (17 / 10 : ℝ) * (P.epsE : ℝ) ≤ 1 / 2000 := by linarith
+    have h4 : (AllA.card : ℝ) ≤ ((2 / 5 : ℝ) * (P.epsB : ℝ) + (17 / 10 : ℝ) * (P.epsE : ℝ)) * (n : ℝ) ^ 2 := by
+      rw [hea_eq_top, heb_eq_top] at h1; nlinarith
+    nlinarith [sq_nonneg (n : ℝ)]
+  exact ⟨c, stageA_to_clean_P7_blowup hn1 T c hmax hbal_A hwA_bounds hVA_pos hdmax_init hdk_init hea_A⟩
 
 end Paley7T6Inducibility
