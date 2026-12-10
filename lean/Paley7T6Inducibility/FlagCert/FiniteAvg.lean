@@ -485,10 +485,10 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
         _ = (n : Int) ^ 6 := by ring
     rw [hfactor]; nlinarith [show (0 : Int) ≤ (n : Int) ^ 6 by positivity]
 
-/-- Extracting entry magnitude bound `|v.getD idx 0| ≤ 10^8` from `allVecsBounded_ok`. -/
+/-- Extracting entry magnitude bound `|v.getD idx 0| ≤ 10^7` from `allVecsBounded_ok`. -/
 lemma array_getD_bound (v : Array Int)
-    (hv : v.all (fun x => decide (-100000000 ≤ x ∧ x ≤ 100000000)) = true) (idx : Nat) :
-    -(100000000 : Int) ≤ v.getD idx 0 ∧ v.getD idx 0 ≤ 100000000 := by
+    (hv : v.all (fun x => decide (-10000000 ≤ x ∧ x ≤ 10000000)) = true) (idx : Nat) :
+    -(10000000 : Int) ≤ v.getD idx 0 ∧ v.getD idx 0 ≤ 10000000 := by
   by_cases hlt : idx < v.size
   · have hget : v.getD idx 0 = v[idx] := by simp [Array.getD, hlt]
     rw [hget]
@@ -1107,15 +1107,15 @@ lemma card_t6_embs_eq_three_countT6 {n : ℕ} (T : Tournament n) :
     refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩,
       ⟨y, ⟨y.injective, fun a b => (hadj a b).symm⟩, rfl⟩⟩
     rw [Finset.card_image_of_injective _ y.injective, Finset.card_fin]
-  have hfib : E6.card = ∑ S ∈ C6, (E6.filter (fun y => Finset.univ.image y = S)).card := by
+  have hfib : E6.card = ∑ S ∈ C6, (E6.filter (fun (y : Fin 6 ↪ Fin n) => Finset.univ.image (y : Fin 6 → Fin n) = S)).card := by
     rw [← Finset.card_biUnion]
     · congr 1; ext y; simp only [Finset.mem_biUnion, Finset.mem_filter]
       constructor
-      · intro hy; exact ⟨Finset.univ.image y, hmaps y hy, hy, rfl⟩
+      · intro hy; exact ⟨Finset.univ.image (y : Fin 6 → Fin n), hmaps y hy, hy, rfl⟩
       · rintro ⟨_, _, hy, _⟩; exact hy
     · intro S₁ _ S₂ _ hne; show Disjoint _ _; rw [Finset.disjoint_left]; intro y h1 h2
       exact hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
-  have hcard3 : ∀ S ∈ C6, (E6.filter (fun y => Finset.univ.image y = S)).card = 3 := by
+  have hcard3 : ∀ S ∈ C6, (E6.filter (fun (y : Fin 6 ↪ Fin n) => Finset.univ.image (y : Fin 6 → Fin n) = S)).card = 3 := by
     intro S hS
     have hSind : T.Induces T6P7 S := (Finset.mem_filter.mp hS).2
     rw [← card_emb_T6P7_eq_three T hSind]
@@ -1128,6 +1128,8 @@ lemma card_t6_embs_eq_three_countT6 {n : ℕ} (T : Tournament n) :
     · intro f hf
       rcases (Finset.mem_filter.mp hf).2 with ⟨⟨hf_inj, hf_adj⟩, hf_img⟩
       refine ⟨⟨f, hf_inj⟩, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun a b => (hf_adj a b).symm⟩, hf_img⟩, rfl⟩
+  have hC6 : C6.card = countT6 T := by unfold countT6 Tournament.countCopy; congr 1
+  rw [← hC6]
   change E6.card = 3 * C6.card
   rw [hfib, Finset.sum_congr rfl hcard3, Finset.sum_const, smul_eq_mul, mul_comm]
 
@@ -1307,7 +1309,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun f _ => by split_ifs <;> ring
     rw [hmul, hcount_t6]
     have hdf7 : n.descFactorial 7 = n.descFactorial 6 * (n - 6) := by
-      rw [show (7 : ℕ) = 6 + 1 from rfl, Nat.descFactorial_succ]
+      rw [show (7 : ℕ) = 6 + 1 from rfl, Nat.descFactorial_succ, mul_comm]
     have hdf6 : n.descFactorial 6 = 720 * Nat.choose n 6 := by
       have h := Nat.descFactorial_eq_factorial_mul_choose n 6
       simpa [Nat.factorial] using h
@@ -1315,7 +1317,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
     have hnonneg : (0 : Int) ≤ ((n - 6 : ℕ) : Int) := by positivity
     rw [hdf7, hdf6]
     push_cast
-    have hfac : (16800 * 2801 : Int) * (3 * (countT6 T : Int) * ((n - 6 : ℕ) : Int)) -
+    have hfac : (47056800 : Int) * (3 * (countT6 T : Int) * ((n - 6 : ℕ) : Int)) -
         (720 * (Nat.choose n 6 : Int) * ((n - 6 : ℕ) : Int)) * 8400 =
         50400 * ((n - 6 : ℕ) : Int) * (2801 * (countT6 T : Int) - 120 * (Nat.choose n 6 : Int)) := by ring
     rw [hfac]
@@ -1406,20 +1408,14 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       ((certScale : ℚ) ^ 2) *
         (∑ f : Fin 7 ↪ Fin n, ((if isCanonT6 (T.induced f f.injective) then (16800 * 2801 : ℚ) else 0) - 8400)) +
       420 * (∑ f : Fin 7 ↪ Fin n, (canonAllSOS (T.induced f f.injective) : ℚ)) := by
-    unfold canonTerm
-    push_cast
     have hpt : ∀ f : Fin 7 ↪ Fin n,
-        ((if isCanonT11 (T.induced f f.injective) then
-            (3600 * (canonPairPhi (T.induced f f.injective) : ℚ) - 1260) * ((certScale : ℚ) * (certScale : ℚ))
-          else 0) +
-         (((if isCanonT6 (T.induced f f.injective) then (16800 * 2801 : ℚ) else 0) - 8400) * ((certScale : ℚ) * (certScale : ℚ))) +
-         420 * (canonAllSOS (T.induced f f.injective) : ℚ)) =
+        (canonTerm (T.induced f f.injective) : ℚ) =
         ((certScale : ℚ) ^ 2) *
           (if isCanonT11 (T.induced f f.injective) then 3600 * (canonPairPhi (T.induced f f.injective) : ℚ) - 1260 else 0) +
         ((certScale : ℚ) ^ 2) *
           ((if isCanonT6 (T.induced f f.injective) then (16800 * 2801 : ℚ) else 0) - 8400) +
         420 * (canonAllSOS (T.induced f f.injective) : ℚ) := by
-      intro f; split_ifs <;> ring
+      intro f; unfold canonTerm; push_cast; split_ifs <;> ring
     simp_rw [hpt, Finset.sum_add_distrib, ← Finset.mul_sum]
   have hupper_q : 84 * (∑ f : Fin 7 ↪ Fin n, (canonTerm (T.induced f f.injective) : ℚ)) ≤
       (certBoundNum : ℚ) * (n.descFactorial 7 : ℚ) := by exact_mod_cast hsum_upper
