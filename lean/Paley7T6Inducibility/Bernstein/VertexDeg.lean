@@ -37,7 +37,7 @@ def deleteVert {n : ℕ} (T : Tournament (n + 1)) (v : Fin (n + 1)) : Tournament
   T.induced v.succAbove (Fin.succAbove_right_injective)
 
 /-- Number of 6-subsets containing `v` that induce `T₆(P₇)`. -/
-def degT6 {n : ℕ} (T : Tournament n) (v : Fin n) : ℕ :=
+noncomputable def degT6 {n : ℕ} (T : Tournament n) (v : Fin n) : ℕ :=
   (((Finset.univ : Finset (Fin n)).powersetCard 6).filter
     (fun S => v ∈ S ∧ T.Induces T6P7 S)).card
 
@@ -74,8 +74,9 @@ theorem countT6_eq_delete_add_deg {n : ℕ} (T : Tournament (n + 1)) (v : Fin (n
           rcases Fin.exists_succAbove_eq hne with ⟨y, rfl⟩
           exact ⟨y, hx, rfl⟩
       refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩, ?_⟩
-      · have hc := Finset.card_image_of_injective (S.preimage v.succAbove (Set.injOn_of_injective Fin.succAbove_right_injective))
-          Fin.succAbove_right_injective
+      · have hc := Finset.card_image_of_injective
+          (S.preimage v.succAbove (Set.injOn_of_injective (Fin.succAbove_right_injective (p := v))))
+          (Fin.succAbove_right_injective (p := v))
         rw [himg, hScard] at hc; exact hc.symm
       · rcases hSind with ⟨f, ⟨hf_inj, hf_adj⟩, hf_img⟩
         have hne : ∀ i : Fin 6, f i ≠ v := fun i hi => by
@@ -89,8 +90,8 @@ theorem countT6_eq_delete_add_deg {n : ℕ} (T : Tournament (n + 1)) (v : Fin (n
         · ext y; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_preimage]
           rw [← hf_img]; simp only [Finset.mem_image, Finset.mem_univ, true_and]
           constructor
-          · rintro ⟨i, rfl⟩; exact ⟨i, hg_spec i⟩
-          · rintro ⟨i, hi⟩; exact ⟨i, Fin.succAbove_right_injective ((hg_spec i).trans hi.symm)⟩
+          · rintro ⟨i, rfl⟩; exact ⟨i, (hg_spec i).symm⟩
+          · rintro ⟨i, hi⟩; exact ⟨i, Fin.succAbove_right_injective ((hg_spec i).trans hi)⟩
     · intro S1 hS1 S2 hS2 heq
       have hv1 : v ∉ S1 := (Finset.mem_filter.mp hS1).2
       have hv2 : v ∉ S2 := (Finset.mem_filter.mp hS2).2
@@ -141,7 +142,7 @@ lemma degT6_eq_powerset5 {n : ℕ} (T : Tournament n) (v : Fin n) :
     have hvnot : v ∉ U := fun hm => (Finset.mem_erase.mp (hUsub hm)).1 rfl
     refine ⟨insert v U, Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩,
       Finset.mem_insert_self v U, hUind⟩, Finset.erase_insert hvnot⟩
-    rw [Finset.card_insert_of_not_mem hvnot, hUcard]
+    rw [Finset.card_insert_of_notMem hvnot, hUcard]
 
 /-! ### 2. Single-Vertex Reorientation -/
 
@@ -227,7 +228,7 @@ theorem countT6_reorientVert_sub {n : ℕ} (T : Tournament n) (part : Fin n → 
     have hc := Finset.card_union_of_disjoint hdisj
     rw [hunion] at hc
     change A.card = _
-    rw [← hc]
+    rw [hc]
     congr 1
     · congr 1; ext S; simp [A, P6, and_comm, and_left_comm]
     · unfold degT6; congr 1; ext S; simp [A, P6, and_comm, and_left_comm]
@@ -294,18 +295,20 @@ theorem clean5_T6_dichotomy {n : ℕ} (T : Tournament n) (part : Fin n → Optio
     have hgt1 : 1 < M.card := hbad.1
     have hlt5 : M.card < 5 := lt_of_le_of_ne
       (le_trans (Finset.card_le_univ M) (by simp)) hbad.2
-    refine T11_prime M hgt1 hlt5 ?_
-    intro x hx y hy z hz
-    have hfx : f x ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ x)
-    have hfy : f y ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ y)
-    have hfz : f z ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ z)
-    have hpx : part (f x) = some r := (Finset.mem_filter.mp hx).2
-    have hpy : part (f y) = some r := (Finset.mem_filter.mp hy).2
-    have hpz_ne : part (f z) ≠ some r := fun h => hz (Finset.mem_filter.mpr ⟨Finset.mem_univ z, h⟩)
-    rcases Option.isSome_iff_exists.mp (hgood (f z) hfz) with ⟨pz, hpz⟩
-    have hrz : r ≠ pz := fun h => hpz_ne (h ▸ hpz)
-    rw [hf_adj x z, hf_adj y z, hclean (f x) hfx (f z) hfz r pz hpx hpz hrz,
-        hclean (f y) hfy (f z) hfz r pz hpy hpz hrz]
+    have hMmod : IsModule T11 M := by
+      intro x hx y hy z hz
+      have hfx : f x ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ x)
+      have hfy : f y ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ y)
+      have hfz : f z ∈ S := by rw [← hf_img]; exact Finset.mem_image_of_mem f (Finset.mem_univ z)
+      have hpx : part (f x) = some r := (Finset.mem_filter.mp hx).2
+      have hpy : part (f y) = some r := (Finset.mem_filter.mp hy).2
+      have hpz_ne : part (f z) ≠ some r := fun h => hz (Finset.mem_filter.mpr ⟨Finset.mem_univ z, h⟩)
+      rcases Option.isSome_iff_exists.mp (hgood (f z) hfz) with ⟨pz, hpz⟩
+      have hrz : r ≠ pz := fun h => hpz_ne (h ▸ hpz)
+      rw [hf_adj x z, hf_adj y z, hclean (f x) hfx (f z) hfz r pz hpx hpz hrz,
+          hclean (f y) hfy (f z) hfz r pz hpy hpz hrz]
+    have hcases := T11_prime M hMmod
+    omega
   by_cases hex : ∃ r : Fin 7, (Finset.univ.filter (fun i : Fin 5 => part (f i) = some r)).card = 5
   · rcases hex with ⟨r, hr⟩
     left
@@ -331,7 +334,7 @@ theorem clean5_T6_dichotomy {n : ℕ} (T : Tournament n) (part : Fin n → Optio
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩
     have hiw_m : iw ∈ Finset.univ.filter (fun i : Fin 5 => part (f i) = some r) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpeq.symm.trans hr⟩
-    exact hiune (Finset.card_le_one.mp hle1 hiu_m hiw_m)
+    exact hiune (Finset.card_le_one.mp hle1 iu hiu_m iw hiw_m)
 
 /-- Helper: given a 6-vertex tournament `H` whose restriction to `1..5` is canonical `T₁₁`,
 `H` is isomorphic to `T₆(P₇)` iff vertex `0`'s 5-bit out-signature into `1..5` is `5` or `11`. -/
@@ -386,7 +389,10 @@ private lemma t6_ext_of_t11_iff (sig : Fin 5 → Bool) :
         rw [h1, h2]
         simp only [H, hfgab, hfg_ne a, hfg_ne b, ↓reduceIte, ↓reduceDIte]
         rfl
-    have hh_id : ∀ i : Fin 5, h i = i := fun i => congrFun (aut_T11_trivial h hh_emb) i
+    let hPerm : Equiv.Perm (Fin 5) := Equiv.ofBijective h (Finite.injective_iff_bijective.mp hh_emb.1)
+    have hh_id : ∀ i : Fin 5, h i = i := fun i => by
+      have heq := aut_T11_trivial hPerm hh_emb.2
+      exact congrArg (fun e : Equiv.Perm (Fin 5) => e i) heq
     have hfg_eq : ∀ i : Fin 5, (f (g i)).val = i.val + 1 := fun i => by
       have h1 := congrArg Fin.val (hh_id i); dsimp [h] at h1; have := hfg_ne i; omega
     -- Now `sig i = H.adj 0 (f (g i)) = T6P7.adj k (g i)`!
@@ -506,7 +512,7 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
   let A : Finset (Fin 7) := S.image p
   have hAcard : A.card = 5 := by rw [Finset.card_image_of_injOn hp_inj, hScard]
   have hcomp_card : (Finset.univ \ A).card = 2 := by
-    rw [Finset.card_sdiff (Finset.subset_univ A), Finset.card_univ, Fintype.card_fin, hAcard]
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ A), Finset.card_univ, Fintype.card_fin, hAcard]
   rcases Finset.card_eq_two.mp hcomp_card with ⟨x1, x2, hx12, hcomp_eq⟩
   have hx1_not : x1 ∉ A := by
     have : x1 ∈ Finset.univ \ A := by rw [hcomp_eq]; simp
@@ -552,13 +558,28 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
       · intro i j hij; have := σ.injective hij; have := congrArg Fin.val this; dsimp at this; exact Fin.ext (by omega)
       · intro i j
         have h1 := hσ_adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩
-        rw [h1]; revert i j; decide
+        rw [h1]
+        exact (by decide : ∀ i j : Fin 5,
+          T11.adj i j = P7.adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩) i j
       · dsimp only
         have hsa : ∀ i : Fin 5, P7.adj a (e i) = P7.adj 0 ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := fun i => by
           rw [← hσ0]; exact hσ_adj 0 _
         have hsb : ∀ i : Fin 5, P7.adj b (e i) = P7.adj 1 ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := fun i => by
           rw [← hσ1]; exact hσ_adj 1 _
-        simp_rw [hsa, hsb]; decide
+        simp_rw [hsa, hsb]
+        exact (by decide :
+          ((if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+           (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+           (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5 ∧
+           (if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+           (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+           (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11) ∨
+          ((if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+           (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+           (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11 ∧
+           (if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+           (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+           (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5))
     · have hba : P7.adj b a = true := by
         have htot := P7.total a b hab
         cases h1 : P7.adj a b <;> cases h2 : P7.adj b a <;> simp [h1, h2] at hdir htot ⊢
@@ -571,13 +592,28 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
       · intro i j hij; have := σ.injective hij; have := congrArg Fin.val this; dsimp at this; exact Fin.ext (by omega)
       · intro i j
         have h1 := hσ_adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩
-        rw [h1]; revert i j; decide
+        rw [h1]
+        exact (by decide : ∀ i j : Fin 5,
+          T11.adj i j = P7.adj ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ ⟨(j.val + 2) % 7, Nat.mod_lt _ (by omega)⟩) i j
       · dsimp only
         have hsa : ∀ i : Fin 5, P7.adj a (e i) = P7.adj 1 ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := fun i => by
           rw [← hσ1]; exact hσ_adj 1 _
         have hsb : ∀ i : Fin 5, P7.adj b (e i) = P7.adj 0 ⟨(i.val + 2) % 7, Nat.mod_lt _ (by omega)⟩ := fun i => by
           rw [← hσ0]; exact hσ_adj 0 _
-        simp_rw [hsa, hsb]; decide
+        simp_rw [hsa, hsb]
+        exact (by decide :
+          ((if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+           (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+           (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5 ∧
+           (if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+           (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+           (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11) ∨
+          ((if P7.adj 1 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 1 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+           (if P7.adj 1 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 1 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+           (if P7.adj 1 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 11 ∧
+           (if P7.adj 0 ⟨(0 + 2) % 7, by omega⟩ then 1 else 0) + (if P7.adj 0 ⟨(1 + 2) % 7, by omega⟩ then 2 else 0) +
+           (if P7.adj 0 ⟨(2 + 2) % 7, by omega⟩ then 4 else 0) + (if P7.adj 0 ⟨(3 + 2) % 7, by omega⟩ then 8 else 0) +
+           (if P7.adj 0 ⟨(4 + 2) % 7, by omega⟩ then 16 else 0) = 5))
   rcases hP7_emb x1 x2 hx12 with ⟨e, he_ne, he_inj, he_adj, hs12⟩
   -- For each `i : Fin 5`, `e i ∈ A = S.image p`, so there is a unique `u i ∈ S` with `p (u i) = e i`!
   have he_mem : ∀ i : Fin 5, ∃ u ∈ S, p u = e i := fun i => by
@@ -609,8 +645,8 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
     constructor
     · rintro ⟨k, rfl⟩
       by_cases hk : k.val = 0
-      · left; simp [φ, hk]
-      · right; simp [φ, hk, hu_mem]
+      · left; simp only [φ, hk, ↓reduceDIte]
+      · right; simp only [φ, hk, ↓reduceDIte]; exact hu_mem _
     · rintro (rfl | hz)
       · exact ⟨0, by simp [φ]⟩
       · rw [← hu_img] at hz; rcases Finset.mem_image.mp hz with ⟨i, _, rfl⟩
@@ -628,7 +664,7 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
     · simp only [hab, ↓reduceIte]
       by_cases ha : a.val = 0
       · have hb : b.val ≠ 0 := fun h => hab (Fin.ext (ha.trans h.symm))
-        simp [φ, sig, ha, hb]
+        simp only [φ, sig, ha, hb, ↓reduceDIte]
       · by_cases hb : b.val = 0
         · simp only [φ, sig, ha, hb, ↓reduceDIte]
           have hne : u ⟨a.val - 1, by omega⟩ ≠ v := fun h => hv (h ▸ hu_mem _)
@@ -642,7 +678,9 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
       (let s := (if sig 0 then 1 else 0) + (if sig 1 then 2 else 0) + (if sig 2 then 4 else 0) +
                 (if sig 3 then 8 else 0) + (if sig 4 then 16 else 0)
        s = 5 ∨ s = 11) := by
-    rw [← t6_ext_of_t11_iff sig]
+    have hiff := t6_ext_of_t11_iff sig
+    dsimp only at hiff
+    rw [← hiff]
     constructor
     · rintro ⟨f, ⟨hf_inj, hf_adj⟩, hf_img⟩
       have hex : ∀ i : Fin 6, ∃ k : Fin 6, φ k = f i := fun i => by
@@ -668,11 +706,22 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
     intro f1 f2
     constructor
     · intro h i
-      have h5 : f1 0 = f2 0 ∧ f1 1 = f2 1 ∧ f1 2 = f2 2 ∧ f1 3 = f2 3 ∧ f1 4 = f2 4 := by
-        cases h0 : f1 0 <;> cases h1 : f1 1 <;> cases h2 : f1 2 <;> cases h3 : f1 3 <;> cases h4 : f1 4 <;>
-        cases g0 : f2 0 <;> cases g1 : f2 1 <;> cases g2 : f2 2 <;> cases g3 : f2 3 <;> cases g4 : f2 4 <;>
-        simp [h0, h1, h2, h3, h4, g0, g1, g2, g3, g4] at h ⊢
-      fin_cases i <;> tauto
+      have hb : ∀ b : Bool, (if b = true then 1 else 0) ≤ 1 := fun b => by cases b <;> decide
+      have h01 : (if f1 0 = true then 1 else 0) = (if f2 0 = true then 1 else 0) ∧
+                 (if f1 1 = true then 1 else 0) = (if f2 1 = true then 1 else 0) ∧
+                 (if f1 2 = true then 1 else 0) = (if f2 2 = true then 1 else 0) ∧
+                 (if f1 3 = true then 1 else 0) = (if f2 3 = true then 1 else 0) ∧
+                 (if f1 4 = true then 1 else 0) = (if f2 4 = true then 1 else 0) := by
+        have := hb (f1 0); have := hb (f1 1); have := hb (f1 2); have := hb (f1 3); have := hb (f1 4)
+        have := hb (f2 0); have := hb (f2 1); have := hb (f2 2); have := hb (f2 3); have := hb (f2 4)
+        omega
+      have hbool : ∀ a b : Bool, (if a = true then 1 else 0) = (if b = true then 1 else 0) → a = b := by decide
+      fin_cases i
+      · exact hbool _ _ h01.1
+      · exact hbool _ _ h01.2.1
+      · exact hbool _ _ h01.2.2.1
+      · exact hbool _ _ h01.2.2.2.1
+      · exact hbool _ _ h01.2.2.2.2
     · intro h; simp [h]
   constructor
   · intro hs
@@ -693,14 +742,16 @@ theorem rainbow5_T6_iff {n : ℕ} (T : Tournament n) (v : Fin n)
     have hxmem : x = x1 ∨ x = x2 := by
       have hm : x ∈ Finset.univ \ A := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hxnot⟩
       rw [hcomp_eq] at hm; simpa using hm
-    rcases hxmem with rfl | rfl
-    · have hfeq : ∀ i : Fin 5, sig i = P7.adj x1 (e i) := fun i => by
+    rcases hxmem with hxeq | hxeq
+    · rw [hxeq] at hxadj
+      have hfeq : ∀ i : Fin 5, sig i = P7.adj x1 (e i) := fun i => by
         simpa [sig, hu_p i] using hxadj (u i) (hu_mem i)
       have heq := (hbit_eq sig (fun i => P7.adj x1 (e i))).mpr hfeq
       rcases hs12 with ⟨ha5, _⟩ | ⟨ha11, _⟩
       · left; exact heq.trans ha5
       · right; exact heq.trans ha11
-    · have hfeq : ∀ i : Fin 5, sig i = P7.adj x2 (e i) := fun i => by
+    · rw [hxeq] at hxadj
+      have hfeq : ∀ i : Fin 5, sig i = P7.adj x2 (e i) := fun i => by
         simpa [sig, hu_p i] using hxadj (u i) (hu_mem i)
       have heq := (hbit_eq sig (fun i => P7.adj x2 (e i))).mpr hfeq
       rcases hs12 with ⟨_, hb11⟩ | ⟨_, hb5⟩
@@ -938,14 +989,18 @@ private lemma check1BadCompat_of_emb {p1 p2 p3 : Fin 7} (π : Fin 5 → Fin 5)
     bne_iff_ne.mpr (fun h => hab (hπ_inj h))
   rw [List.any_eq_true]; refine ⟨π 0, List.mem_finRange _, ?_⟩
   rw [List.any_eq_true]; refine ⟨π 1, List.mem_finRange _, ?_⟩
+  dsimp only
   simp only [Bool.and_eq_true, hne 1 0 (by decide), hok 0 1, hok 1 0, true_and]
   rw [List.any_eq_true]; refine ⟨π 2, List.mem_finRange _, ?_⟩
+  dsimp only
   simp only [Bool.and_eq_true, hne 2 0 (by decide), hne 2 1 (by decide),
     hok 0 2, hok 2 0, hok 1 2, hok 2 1, true_and]
   rw [List.any_eq_true]; refine ⟨π 3, List.mem_finRange _, ?_⟩
+  dsimp only
   simp only [Bool.and_eq_true, hne 3 0 (by decide), hne 3 1 (by decide), hne 3 2 (by decide),
     hok 0 3, hok 3 0, hok 1 3, hok 3 1, hok 2 3, hok 3 2, true_and]
   rw [List.any_eq_true]; refine ⟨π 4, List.mem_finRange _, ?_⟩
+  dsimp only
   simp only [Bool.and_eq_true, hne 4 0 (by decide), hne 4 1 (by decide), hne 4 2 (by decide), hne 4 3 (by decide),
     hok 0 4, hok 4 0, hok 1 4, hok 4 1, hok 2 4, hok 4 2, hok 3 4, hok 4 3, and_self]
 
@@ -1003,7 +1058,7 @@ lemma card_triples_of_sorted_parts_le {n : ℕ} (part : Fin n → Fin 7) (M : �
             · rintro ⟨rfl | rfl | rfl, hz⟩
               · exact Or.inl rfl
               · exact Or.inr rfl
-              · exact absurd (hp3.symm.trans hz) h23eq.symm
+              · exact absurd (hp3.symm.trans hz) (Ne.symm h23eq)
             · rintro (rfl | rfl)
               · exact ⟨Or.inl rfl, hp1⟩
               · exact ⟨Or.inr (Or.inl rfl), hp2⟩
@@ -1016,8 +1071,8 @@ lemma card_triples_of_sorted_parts_le {n : ℕ} (part : Fin n → Fin 7) (M : �
               · rfl
             · rintro rfl; exact ⟨Or.inr (Or.inr rfl), hp3⟩
           exact Finset.mem_product.mpr
-            ⟨Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by rw [hI1, Finset.card_pair h12ne]⟩,
-             Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by rw [hI3, Finset.card_singleton]⟩⟩
+            ⟨Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by dsimp only; rw [hI1, Finset.card_pair h12ne]⟩,
+             Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by dsimp only; rw [hI3, Finset.card_singleton]⟩⟩
         · intro T1 hT1 T2 hT2 heq
           rcases Prod.mk.inj heq with ⟨h1, h3⟩
           have hunion : ∀ T3 ∈ F, T3 = (T3 ∩ V p1) ∪ (T3 ∩ V p3) := by
@@ -1083,8 +1138,8 @@ lemma card_triples_of_sorted_parts_le {n : ℕ} (part : Fin n → Fin 7) (M : �
               · exact ⟨Or.inr (Or.inl rfl), hp2⟩
               · exact ⟨Or.inr (Or.inr rfl), hp3⟩
           exact Finset.mem_product.mpr
-            ⟨Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by rw [hI1, Finset.card_singleton]⟩,
-             Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by rw [hI2, Finset.card_pair h23ne]⟩⟩
+            ⟨Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by dsimp only; rw [hI1, Finset.card_singleton]⟩,
+             Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by dsimp only; rw [hI2, Finset.card_pair h23ne]⟩⟩
         · intro T1 hT1 T2 hT2 heq
           rcases Prod.mk.inj heq with ⟨h1, h2⟩
           have hunion : ∀ T3 ∈ F, T3 = (T3 ∩ V p1) ∪ (T3 ∩ V p2) := by
@@ -1151,9 +1206,9 @@ lemma card_triples_of_sorted_parts_le {n : ℕ} (part : Fin n → Fin 7) (M : �
             · rintro rfl; exact ⟨Or.inr (Or.inr rfl), hp3⟩
           exact Finset.mem_product.mpr
             ⟨Finset.mem_product.mpr
-              ⟨Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by rw [hI1, Finset.card_singleton]⟩,
-               Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by rw [hI2, Finset.card_singleton]⟩⟩,
-             Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by rw [hI3, Finset.card_singleton]⟩⟩
+              ⟨Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by dsimp only; rw [hI1, Finset.card_singleton]⟩,
+               Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by dsimp only; rw [hI2, Finset.card_singleton]⟩⟩,
+             Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right, by dsimp only; rw [hI3, Finset.card_singleton]⟩⟩
         · intro T1 hT1 T2 hT2 heq
           rcases Prod.mk.inj heq with ⟨h12', h3⟩
           rcases Prod.mk.inj h12' with ⟨h1, h2⟩
@@ -1193,6 +1248,56 @@ lemma exists_sorted_triple_parts {n : ℕ} (part : Fin n → Fin 7) {T3 : Finset
     · by_cases hbc : (part b).val ≤ (part c).val
       · exact ⟨b, c, a, by ext z; simp; tauto, hbc, by omega⟩
       · exact ⟨c, b, a, by ext z; simp; tauto, by omega, by omega⟩
+
+/-- Top-level opaque sorted 3-triples list so `stageA_k1_multiset_bound` avoids kernel `whnf` blowup. -/
+private def sortedTriples7 : List (Fin 7 × Fin 7 × Fin 7) :=
+  (List.finRange 7).flatMap fun p1 =>
+    ((List.finRange 7).filter (fun p2 => p1.val ≤ p2.val)).flatMap fun p2 =>
+      ((List.finRange 7).filter (fun p3 => p2.val ≤ p3.val)).map fun p3 => (p1, p2, p3)
+
+private lemma sortedTriples7_nodup : sortedTriples7.Nodup := by
+  unfold sortedTriples7
+  refine List.Nodup.flatMap (List.nodup_finRange 7) (fun p1 => ?_) ?_
+  · refine List.Nodup.flatMap ((List.nodup_finRange 7).filter _) (fun p2 => ?_) ?_
+    · exact ((List.nodup_finRange 7).filter _).map (fun a b h => by injection h with _ h2; injection h2)
+    · intro a _ b _ hab z hz1 hz2
+      simp only [List.mem_map, List.mem_filter, List.mem_finRange, true_and] at hz1 hz2
+      rcases hz1 with ⟨_, _, rfl⟩; rcases hz2 with ⟨_, _, h⟩
+      injection h with _ h2; injection h2 with h2'; exact hab h2'.symm
+  · intro a _ b _ hab z hz1 hz2
+    simp only [List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_finRange, true_and] at hz1 hz2
+    rcases hz1 with ⟨_, _, _, _, rfl⟩; rcases hz2 with ⟨_, _, _, _, h⟩
+    injection h with h1 _; exact hab h1.symm
+
+private def compatTriples7 : Finset (Fin 7 × Fin 7 × Fin 7) :=
+  (sortedTriples7.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset
+
+private lemma mem_compatTriples7_iff (t : Fin 7 × Fin 7 × Fin 7) :
+    t ∈ compatTriples7 ↔
+      t.1.val ≤ t.2.1.val ∧ t.2.1.val ≤ t.2.2.val ∧ check1BadCompat t.1 t.2.1 t.2.2 = true := by
+  unfold compatTriples7
+  rw [List.mem_toFinset, List.mem_filter]
+  simp only [sortedTriples7, List.mem_flatMap, List.mem_filter, List.mem_map,
+    List.mem_finRange, true_and, decide_eq_true_eq]
+  constructor
+  · rintro ⟨⟨p1, p2, h12, p3, h23, rfl⟩, hc⟩; exact ⟨h12, h23, hc⟩
+  · rintro ⟨h12, h23, hc⟩; exact ⟨⟨t.1, t.2.1, h12, t.2.2, h23, rfl⟩, hc⟩
+
+private lemma sum_compatTriples7_le :
+    (∑ t ∈ compatTriples7, multisetWeight6 t.1 t.2.1 t.2.2) ≤ 62 := by
+  unfold compatTriples7
+  rw [List.sum_toFinset _ (sortedTriples7_nodup.filter _)]
+  have hfilt : ∀ (l : List (Fin 7 × Fin 7 × Fin 7)),
+      ((l.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).map (fun t => multisetWeight6 t.1 t.2.1 t.2.2)).sum =
+      (l.map (fun t => if check1BadCompat t.1 t.2.1 t.2.2 then multisetWeight6 t.1 t.2.1 t.2.2 else 0)).sum := by
+    intro l; induction l with
+    | nil => rfl
+    | cons a l ih =>
+      simp only [List.filter_cons, List.map_cons, List.sum_cons]
+      cases h : check1BadCompat a.1 a.2.1 a.2.2 <;> simp [h, ih]
+  rw [hfilt sortedTriples7]
+  simp only [sortedTriples7, List.map_flatMap, List.map_map, Function.comp_def]
+  exact stageA_k1_weight_ok
 
 /-- **Stage-A `k = 1` Bad-Arc Bound**: For any fixed bad crossing arc `(u, w)` (`part u ≠ part w`,
 `T.adj u w ≠ P7.adj (part u) (part w)`), the number of 3-subsets `T3` disjoint from `{u, w}` such
@@ -1239,19 +1344,14 @@ theorem stageA_k1_multiset_bound {n : ℕ} (T : Tournament n) (part : Fin n → 
   have hpb1 : part' b = 1 := by simp [part', ← hσ1]
   have hσ_symm_adj : ∀ x y : Fin 7, P7.adj (σ.symm x) (σ.symm y) = P7.adj x y := fun x y => by
     have h := hσ_adj (σ.symm x) (σ.symm y); simp at h; exact h.symm
-  -- Every `T3 ∈ Good3` belongs to the union over sorted `(p1 ≤ p2 ≤ p3)` with `check1BadCompat p1 p2 p3 = true`!
-  let Triples := ((List.finRange 7).flatMap fun p1 =>
-    ((List.finRange 7).filter (fun p2 => p1.val ≤ p2.val)).flatMap fun p2 =>
-      ((List.finRange 7).filter (fun p3 => p2.val ≤ p3.val)).map fun p3 => (p1, p2, p3))
   let Bucket (t : Fin 7 × Fin 7 × Fin 7) : Finset (Finset (Fin n)) :=
     ((Finset.univ : Finset (Fin n)).powersetCard 3).filter fun T3 =>
       ∃ x1 x2 x3 : Fin n, T3 = {x1, x2, x3} ∧ part' x1 = t.1 ∧ part' x2 = t.2.1 ∧ part' x3 = t.2.2
-  have hsub : Good3 ⊆ (Triples.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset.biUnion Bucket := by
+  have hsub : Good3 ⊆ compatTriples7.biUnion Bucket := by
     intro T3 hT3
     rcases Finset.mem_filter.mp hT3 with ⟨hP3, hunot, hwnot, hT11, hclean⟩
     have hTcard : T3.card = 3 := (Finset.mem_powersetCard.mp hP3).2
     rcases exists_sorted_triple_parts part' hTcard with ⟨x1, x2, x3, hTeq, h12, h23⟩
-    -- Build the 5-vertex embedding `π : Fin 5 → Fin 5` into `T₁₁`!
     have hins_eq : insert u (insert w T3) = insert a (insert b T3) := by
       ext z
       have hmem : (z = u ∨ z = w) ↔ (z = a ∨ z = b) := by
@@ -1259,7 +1359,6 @@ theorem stageA_k1_multiset_bound {n : ℕ} (T : Tournament n) (part : Fin n → 
       simp only [Finset.mem_insert]; tauto
     rw [hins_eq] at hT11
     rcases hT11 with ⟨f, ⟨hf_inj, hf_adj⟩, hf_img⟩
-    -- Notice `a, b ∉ T3` (since `{a, b} = {u, w}` and `u, w ∉ T3`), so `a, b, x1, x2, x3` are 5 distinct vertices in `image f`!
     have hanot : a ∉ T3 := fun hm => by
       have : a ∈ ({u, w} : Finset (Fin n)) := by rw [← hab_set]; simp
       simp only [Finset.mem_insert, Finset.mem_singleton] at this
@@ -1312,7 +1411,6 @@ theorem stageA_k1_multiset_bound {n : ℕ} (T : Tournament n) (part : Fin n → 
       · exact absurd (hij.symm ▸ show x3 ∈ T3 by rw [hTeq]; simp) hbnot
       · exact absurd hij.symm hx_dist.2.1
       · exact absurd hij.symm hx_dist.2.2
-    -- Invert `f` on `v5 i` to get `π : Fin 5 → Fin 5` with `f (π i) = v5 i`!
     have hexπ : ∀ i : Fin 5, ∃ k : Fin 5, f k = v5 i := fun i => by
       have hm : v5 i ∈ Finset.univ.image f := by rw [hf_img]; exact hv5_mem i
       rcases Finset.mem_image.mp hm with ⟨k, _, hk⟩; exact ⟨k, hk⟩
@@ -1355,63 +1453,23 @@ theorem stageA_k1_multiset_bound {n : ℕ} (T : Tournament n) (part : Fin n → 
         rw [hclean (v5 i) hm_i (v5 j) hm_j hpart_ne hnot_uw, ← hp_eq i, ← hp_eq j]
         exact (hσ_symm_adj (part (v5 i)) (part (v5 j))).symm
     refine Finset.mem_biUnion.mpr ⟨(part' x1, part' x2, part' x3), ?_, ?_⟩
-    · rw [List.mem_toFinset, List.mem_filter]
-      refine ⟨?_, hcompat⟩
-      simp only [Triples, List.mem_flatMap, List.mem_filter, List.mem_map, List.mem_finRange, true_and, decide_eq_true_eq]
-      exact ⟨part' x1, part' x2, h12, part' x3, h23, rfl⟩
+    · exact (mem_compatTriples7_iff _).mpr ⟨h12, h23, hcompat⟩
     · exact Finset.mem_filter.mpr ⟨hP3, x1, x2, x3, hTeq, rfl, rfl, rfl⟩
-  -- Sum the upper bounds over `Triples`!
-  have hTriples_nodup : Triples.Nodup := by
-    -- Every `(p1, p2, p3)` is unique since `List.finRange 7` is `Nodup`
-    refine List.Nodup.flatMap (List.nodup_finRange 7) (fun p1 => ?_) ?_
-    · refine List.Nodup.flatMap ((List.nodup_finRange 7).filter _) (fun p2 => ?_) ?_
-      · exact ((List.nodup_finRange 7).filter _).map (fun a b h => by injection h with _ h2; injection h2)
-      · intro a ha b hb hab z hz1 hz2
-        simp only [List.mem_map, List.mem_filter, List.mem_finRange, true_and] at hz1 hz2
-        rcases hz1 with ⟨_, _, rfl⟩; rcases hz2 with ⟨_, _, h⟩
-        injection h with _ h2; injection h2 with h2'; exact hab h2'.symm
-    · intro a ha b hb hab z hz1 hz2
-      simp only [List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_finRange, true_and] at hz1 hz2
-      rcases hz1 with ⟨_, _, _, _, rfl⟩; rcases hz2 with ⟨_, _, _, _, h⟩
-      injection h with h1 _; exact hab h1.symm
   have hcard_le : 6 * Good3.card ≤
-      ∑ t ∈ (Triples.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset,
-        multisetWeight6 t.1 t.2.1 t.2.2 * M ^ 3 := by
+      ∑ t ∈ compatTriples7, multisetWeight6 t.1 t.2.1 t.2.2 * M ^ 3 := by
     calc 6 * Good3.card
-        ≤ 6 * ((Triples.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset.biUnion Bucket).card :=
+        ≤ 6 * (compatTriples7.biUnion Bucket).card :=
           Nat.mul_le_mul_left 6 (Finset.card_le_card hsub)
-      _ ≤ 6 * ∑ t ∈ (Triples.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset, (Bucket t).card :=
-          Nat.mul_le_mul_left 6 (Finset.card_biUnion_le)
-      _ = ∑ t ∈ (Triples.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset, 6 * (Bucket t).card := by
+      _ ≤ 6 * ∑ t ∈ compatTriples7, (Bucket t).card :=
+          Nat.mul_le_mul_left 6 Finset.card_biUnion_le
+      _ = ∑ t ∈ compatTriples7, 6 * (Bucket t).card := by
           rw [Finset.mul_sum]
-      _ ≤ ∑ t ∈ (Triples.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset,
-            multisetWeight6 t.1 t.2.1 t.2.2 * M ^ 3 := by
+      _ ≤ ∑ t ∈ compatTriples7, multisetWeight6 t.1 t.2.1 t.2.2 * M ^ 3 := by
           refine Finset.sum_le_sum fun t ht => ?_
-          rw [List.mem_toFinset, List.mem_filter] at ht
-          have htT := ht.1
-          simp only [Triples, List.mem_flatMap, List.mem_filter, List.mem_map, List.mem_finRange, true_and, decide_eq_true_eq] at htT
-          rcases htT with ⟨p1, p2, h12, p3, h23, rfl⟩
-          exact card_triples_of_sorted_parts_le part' M hM' p1 p2 p3 h12 h23
+          rcases (mem_compatTriples7_iff t).mp ht with ⟨h12, h23, _⟩
+          exact card_triples_of_sorted_parts_le part' M hM' t.1 t.2.1 t.2.2 h12 h23
   rw [← Finset.sum_mul] at hcard_le
-  have hsum_eq : (∑ t ∈ (Triples.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).toFinset,
-      multisetWeight6 t.1 t.2.1 t.2.2) =
-      ((List.finRange 7).flatMap fun p1 =>
-        ((List.finRange 7).filter (fun p2 => p1.val ≤ p2.val)).flatMap fun p2 =>
-          ((List.finRange 7).filter (fun p3 => p2.val ≤ p3.val)).map fun p3 =>
-            if check1BadCompat p1 p2 p3 then multisetWeight6 p1 p2 p3 else 0).sum := by
-    rw [List.sum_toFinset _ (hTriples_nodup.filter _)]
-    have hfilt : ∀ (l : List (Fin 7 × Fin 7 × Fin 7)),
-        ((l.filter (fun t => check1BadCompat t.1 t.2.1 t.2.2)).map (fun t => multisetWeight6 t.1 t.2.1 t.2.2)).sum =
-        (l.map (fun t => if check1BadCompat t.1 t.2.1 t.2.2 then multisetWeight6 t.1 t.2.1 t.2.2 else 0)).sum := by
-      intro l; induction l with
-      | nil => rfl
-      | cons a l ih =>
-        simp only [List.filter_cons, List.map_cons, List.sum_cons]
-        cases h : check1BadCompat a.1 a.2.1 a.2.2 <;> simp [h, ih]
-    rw [hfilt Triples]
-    simp only [Triples, List.map_flatMap, List.map_map, Function.comp_def]
-  rw [hsum_eq] at hcard_le
-  exact le_trans hcard_le (Nat.mul_le_mul_right (M ^ 3) stageA_k1_weight_ok)
+  exact le_trans hcard_le (Nat.mul_le_mul_right (M ^ 3) sum_compatTriples7_le)
 
 /-! ### 6. AM-GM & Weierstrass Product Bounds for 5 Distinct Parts -/
 
@@ -1502,8 +1560,20 @@ lemma prod5_distinct_lb {w : Fin 7 → ℝ} {D : ℝ} (hD : 0 ≤ D)
   have ha_bounds : ∀ k ∈ S, 0 ≤ a k ∧ a k ≤ 1 := fun k _ =>
     ⟨le_min (by linarith [hw_nn k]) (by norm_num), min_le_right _ _⟩
   have ha_le : ∀ k ∈ S, a k ≤ 7 * w k := fun k _ => min_le_left _ _
-  have hprod_ge : ∏ k ∈ S, a k ≤ ∏ k ∈ S, (7 * w k) :=
-    Finset.prod_le_prod (fun k hk => (ha_bounds k hk).1) ha_le
+  have hprod_ge : ∏ k ∈ S, a k ≤ ∏ k ∈ S, (7 * w k) := by
+    have hgen : ∀ s : Finset (Fin 7), (∀ k ∈ s, 0 ≤ a k ∧ a k ≤ 7 * w k) →
+        ∏ k ∈ s, a k ≤ ∏ k ∈ s, (7 * w k) := by
+      intro s
+      induction s using Finset.induction_on with
+      | empty => intro _; simp
+      | @insert k s hk ih =>
+        intro hs
+        rw [Finset.prod_insert hk, Finset.prod_insert hk]
+        have hka := hs k (Finset.mem_insert_self k s)
+        have hih := ih (fun j hj => hs j (Finset.mem_insert_of_mem hj))
+        have hnn : 0 ≤ ∏ j ∈ s, a j := Finset.prod_nonneg fun j hj => (hs j (Finset.mem_insert_of_mem hj)).1
+        exact mul_le_mul hka.2 hih hnn (le_trans hka.1 hka.2)
+    exact hgen S fun k hk => ⟨(ha_bounds k hk).1, ha_le k hk⟩
   have h1sub : ∀ k ∈ S, 1 - a k ≤ |1 - 7 * w k| := fun k _ => by
     dsimp [a]
     by_cases h : 7 * w k ≤ 1
@@ -1511,7 +1581,15 @@ lemma prod5_distinct_lb {w : Fin 7 → ℝ} {D : ℝ} (hD : 0 ≤ D)
     · rw [min_eq_right (le_of_not_ge h)]; simp [abs_nonneg]
   -- Cauchy-Schwarz: `(∑_{k ∈ S} |1 - 7*w_k|)^2 ≤ 5 * ∑_{k ∈ S} (1 - 7*w_k)^2 ≤ 5 * 49 * D^2 ≤ ((63/4)*D)^2`!
   have hsum_abs_sq : (∑ k ∈ S, |1 - 7 * w k|) ^ 2 ≤ ((63 / 4 : ℝ) * D) ^ 2 := by
-    have hcs := Finset.sq_sum_le_card_mul_sum_sq (s := S) (f := fun k => |1 - 7 * w k|)
+    have hcs : (∑ k ∈ S, |1 - 7 * w k|) ^ 2 ≤ (S.card : ℝ) * ∑ k ∈ S, |1 - 7 * w k| ^ 2 := by
+      have h0 : 0 ≤ ∑ i ∈ S, ∑ j ∈ S, (|1 - 7 * w i| - |1 - 7 * w j|) ^ 2 :=
+        Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+      have hid : ∑ i ∈ S, ∑ j ∈ S, (|1 - 7 * w i| - |1 - 7 * w j|) ^ 2 =
+          2 * ((S.card : ℝ) * ∑ i ∈ S, |1 - 7 * w i| ^ 2 - (∑ i ∈ S, |1 - 7 * w i|) ^ 2) := by
+        simp_rw [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
+          ← Finset.mul_sum, ← Finset.sum_mul, sq]
+        ring
+      linarith
     rw [hScard] at hcs
     have hsq_eq : ∑ k ∈ S, |1 - 7 * w k| ^ 2 = 49 * ∑ k ∈ S, (w k - 1 / 7) ^ 2 := by
       rw [Finset.mul_sum]
@@ -1531,6 +1609,34 @@ lemma prod5_distinct_lb {w : Fin 7 → ℝ} {D : ℝ} (hD : 0 ≤ D)
   have h1 := hweier S a ha_bounds
   have h2 : ∑ k ∈ S, (1 - a k) ≤ ∑ k ∈ S, |1 - 7 * w k| := Finset.sum_le_sum h1sub
   linarith
+
+/-- Helper: `∏ f ≤ ∏ g` on `ℝ` for nonnegative `f ≤ g`. -/
+lemma prod_le_prod_real {ι : Type*} (s : Finset ι) (f g : ι → ℝ)
+    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
+    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha]
+    have hfa := hf a (Finset.mem_insert_self a s)
+    have hfga := hfg a (Finset.mem_insert_self a s)
+    have hih := ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
+      (fun i hi => hfg i (Finset.mem_insert_of_mem hi))
+    have hnn : 0 ≤ ∏ i ∈ s, f i := Finset.prod_nonneg fun i hi => hf i (Finset.mem_insert_of_mem hi)
+    exact mul_le_mul hfga hih hnn (le_trans hfa hfga)
+
+/-- Helper: `∏ f ≤ ∏ g` on `ℕ` for `f ≤ g`. -/
+lemma prod_le_prod_nat {ι : Type*} (s : Finset ι) (f g : ι → ℕ)
+    (hfg : ∀ i ∈ s, f i ≤ g i) :
+    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha]
+    exact Nat.mul_le_mul (hfg a (Finset.mem_insert_self a s))
+      (ih fun i hi => hfg i (Finset.mem_insert_of_mem hi))
 
 /-! ### 7. Rainbow 5-Subset Counting & High-Level Pass-1 / Reorientation Bounds -/
 
@@ -1573,7 +1679,7 @@ lemma card_filter_eq_bitFacR {n : ℕ} (T : Tournament n) (V : Fin 7 → Finset 
     rw [hunion] at hc
     have hcR : (((V k).filter (fun u => T.adj v u = true)).card : ℝ) +
         (((V k).filter (fun u => T.adj v u = false)).card : ℝ) = ((V k).card : ℝ) := by
-      exact_mod_cast hc
+      exact_mod_cast hc.symm
     simp only [bitFacR, Bool.false_eq_true, ↓reduceIte, pOutOf]
     field_simp [ne_of_gt hposR]; linarith
   · simp only [bitFacR, ↓reduceIte, pOutOf]
@@ -1596,6 +1702,7 @@ lemma card_rainbow_finset {n : ℕ} {S : Finset (Fin 7)} (hScard : S.card = 5)
     have hg_mem : ∀ k (hk : k ∈ S), g k hk ∈ F k := fun k hk => Finset.mem_pi.mp hg k hk
     have hg_inj : Function.Injective (fun k : S => g k.1 k.2) := by
       intro a b hab
+      dsimp only at hab
       by_contra hne
       have hne1 : a.1 ≠ b.1 := fun h => hne (Subtype.ext h)
       exact Finset.disjoint_left.mp (hdisj a.1 a.2 b.1 b.2 hne1) (hg_mem a.1 a.2) (hab ▸ hg_mem b.1 b.2)
@@ -1633,6 +1740,7 @@ lemma card_rainbow_finset {n : ℕ} {S : Finset (Fin 7)} (hScard : S.card = 5)
       (Finset.mem_inter.mp (by rw [hg_eq k hk]; exact Finset.mem_singleton_self _)).2
     have hg_inj : Function.Injective (fun k : S => g k.1 k.2) := by
       intro a b hab
+      dsimp only at hab
       by_contra hne
       have hne1 : a.1 ≠ b.1 := fun h => hne (Subtype.ext h)
       exact Finset.disjoint_left.mp (hdisj a.1 a.2 b.1 b.2 hne1) (hg_inF a.1 a.2) (hab ▸ hg_inF b.1 b.2)
@@ -1650,17 +1758,17 @@ lemma prod_erase_vert_ge {n : ℕ} {S : Finset (Fin 7)} (hScard : S.card = 5)
     ∏ k ∈ S, (V k).card ≤
       (∏ k ∈ S, ((V k).erase v).card) + (if ∀ k ∈ S, v ∉ V k then 0 else n ^ 4) := by
   by_cases hall : ∀ k ∈ S, v ∉ V k
-  · simp only [hall, ↓reduceIte, add_zero]
+  · rw [if_pos hall, add_zero]
     have heq : ∀ k ∈ S, ((V k).erase v).card = (V k).card := fun k hk => by
-      rw [Finset.erase_eq_of_not_mem (hall k hk)]
+      rw [Finset.erase_eq_of_notMem (hall k hk)]
     rw [Finset.prod_congr rfl heq]
-  · simp only [hall, ↓reduceIte]
-    push_neg at hall
+  · rw [if_neg hall]
+    push Not at hall
     rcases hall with ⟨k0, hk0, hv0⟩
     have hother : ∀ k ∈ S.erase k0, ((V k).erase v).card = (V k).card := fun k hk => by
       have hne : k ≠ k0 := (Finset.mem_erase.mp hk).1
       have hnot : v ∉ V k := fun hm => Finset.disjoint_left.mp (hdisj k (Finset.mem_erase.mp hk).2 k0 hk0 hne) hm hv0
-      rw [Finset.erase_eq_of_not_mem hnot]
+      rw [Finset.erase_eq_of_notMem hnot]
     rw [← Finset.mul_prod_erase S _ hk0, ← Finset.mul_prod_erase S (fun k => ((V k).erase v).card) hk0]
     rw [Finset.prod_congr rfl hother, Finset.card_erase_of_mem hv0]
     have hpos : 1 ≤ (V k0).card := Finset.card_pos.mpr ⟨v, hv0⟩
@@ -1779,7 +1887,7 @@ lemma card_dirty_rainbow5_missing_le {n : ℕ} (part : Fin n → Option (Fin 7))
         · intro z hz; rcases Finset.mem_biUnion.mp hz with ⟨k, _, hk⟩; exact (Finset.mem_inter.mp hk).1
         · rw [Finset.card_biUnion]
           · rw [Finset.sum_congr rfl fun k hk => hrain k hk, Finset.sum_const, smul_eq_mul, mul_one, hAcard, hScard]
-          · intro a _ b _ hab; rw [Finset.disjoint_left]; intro z hz1 hz2
+          · intro a _ b _ hab; show Disjoint _ _; rw [Finset.disjoint_left]; intro z hz1 hz2
             have ha := (Finset.mem_filter.mp (Finset.mem_inter.mp hz1).2).2
             have hb := (Finset.mem_filter.mp (Finset.mem_inter.mp hz2).2).2
             exact hab (Option.some.inj (ha.symm.trans hb))
@@ -1832,13 +1940,13 @@ lemma card_dirty_rainbow5_missing_le {n : ℕ} (part : Fin n → Option (Fin 7))
           have hcard1 := hrain k hkA
           have h1 : z ∈ S ∩ V k := Finset.mem_inter.mpr ⟨hzS, hkV⟩
           have h2 : e.1 ∈ S ∩ V k := Finset.mem_inter.mpr ⟨h1S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp1⟩⟩
-          exact Or.inl (Finset.card_le_one.mp (le_of_eq hcard1) h1 h2)
+          exact Or.inl (Finset.card_le_one.mp (le_of_eq hcard1) z h1 e.1 h2)
         · by_cases hk2 : k = p2
           · subst hk2
             have hcard1 := hrain k hkA
             have h1 : z ∈ S ∩ V k := Finset.mem_inter.mpr ⟨hzS, hkV⟩
             have h2 : e.2 ∈ S ∩ V k := Finset.mem_inter.mpr ⟨h2S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp2⟩⟩
-            exact Or.inr (Or.inl (Finset.card_le_one.mp (le_of_eq hcard1) h1 h2))
+            exact Or.inr (Or.inl (Finset.card_le_one.mp (le_of_eq hcard1) z h1 e.2 h2))
           · have hkK3 : k ∈ K3 := Finset.mem_erase.mpr ⟨hk2, Finset.mem_erase.mpr ⟨hk1, hkA⟩⟩
             have hm : z ∈ S ∩ V k := Finset.mem_inter.mpr ⟨hzS, hkV⟩
             rw [hg_eq k hkK3, Finset.mem_singleton] at hm
@@ -1855,7 +1963,8 @@ lemma card_dirty_rainbow5_missing_le {n : ℕ} (part : Fin n → Option (Fin 7))
         ((Finset.univ.erase r).erase p1).erase p2 := by
       ext k; simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true, hp1, hp2, ne_eq, Option.some.injEq]
       tauto
-    rw [CandK3, hset, Finset.card_powersetCard]
+    dsimp only [CandK3]
+    rw [hset, Finset.card_powersetCard]
     have hp1m : p1 ∈ Finset.univ.erase r := Finset.mem_erase.mpr ⟨hp1r, Finset.mem_univ _⟩
     have hp2m : p2 ∈ (Finset.univ.erase r).erase p1 := Finset.mem_erase.mpr ⟨Ne.symm hp12, Finset.mem_erase.mpr ⟨hp2r, Finset.mem_univ _⟩⟩
     rw [Finset.card_erase_of_mem hp2m, Finset.card_erase_of_mem hp1m, Finset.card_erase_of_mem (Finset.mem_univ r),
@@ -1876,7 +1985,7 @@ lemma card_dirty_rainbow5_missing_le {n : ℕ} (part : Fin n → Option (Fin 7))
         refine Finset.sum_le_sum fun e _ => Finset.sum_le_sum fun K3 hK3 => ?_
         rw [Finset.card_pi]
         have hK3c : K3.card = 3 := (Finset.mem_powersetCard.mp hK3).2
-        calc ∏ k ∈ K3, (V k).card ≤ ∏ _k ∈ K3, M := Finset.prod_le_prod' fun k _ => hM k
+        calc ∏ k ∈ K3, (V k).card ≤ ∏ _k ∈ K3, M := Finset.prod_le_prod (fun _ _ => Nat.zero_le _) (fun k _ => hM k)
           _ = M ^ 3 := by rw [Finset.prod_const, hK3c]
     _ = ∑ e ∈ E', (CandK3 e).card * M ^ 3 := by simp [Finset.sum_const]
     _ = ∑ _e ∈ E', 4 * M ^ 3 := Finset.sum_congr rfl fun e he => by rw [hCand_card e he]
@@ -1933,11 +2042,11 @@ lemma card_5subsets_ge2_edges_le {n : ℕ} (E : Finset (Fin n × Fin n)) (Dmax :
         rcases hz with rfl | rfl | rfl | rfl <;> assumption
       have hU4_card : U4.card = 4 := by
         simp only [U4]
-        rw [Finset.card_insert_of_not_mem (by simp [he1_ne, hd1, hd2]),
-            Finset.card_insert_of_not_mem (by simp [hd3, hd4]),
+        rw [Finset.card_insert_of_notMem (by simp [he1_ne, hd1, hd2]),
+            Finset.card_insert_of_notMem (by simp [hd3, hd4]),
             Finset.card_pair he2_ne]
       have hdiff_card : (S \ U4).card = 1 := by
-        rw [Finset.card_sdiff hU4_sub, hScard, hU4_card]
+        rw [Finset.card_sdiff_of_subset hU4_sub, hScard, hU4_card]
       rcases Finset.card_eq_one.mp hdiff_card with ⟨z, hz⟩
       have hPmem : ({e1, e2} : Finset (Fin n × Fin n)) ∈ Pairs :=
         Finset.mem_powersetCard.mpr ⟨by intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption, Finset.card_pair hne12⟩
@@ -1995,16 +2104,20 @@ lemma card_5subsets_ge2_edges_le {n : ℕ} (E : Finset (Fin n × Fin n)) (Dmax :
           · simp [h]
           · have hne' : e2.1 ≠ u := fun h' => by rw [h', ← h] at h2lt; omega
             simp [hne', h, Finset.pair_comm]
+        have he1_mem : ∀ x, (x = e1.1 ∨ x = e1.2) ↔ (x = u ∨ x = o1) := fun x => by
+          simpa using Finset.ext_iff.mp he1_set x
+        have he2_mem : ∀ x, (x = e2.1 ∨ x = e2.2) ↔ (x = u ∨ x = o2) := fun x => by
+          simpa using Finset.ext_iff.mp he2_set x
         have hU3_eq : U3 = {u, o1, o2} := by
           ext z; simp only [U3, Finset.mem_biUnion, Finset.mem_insert, Finset.mem_singleton]
           constructor
           · rintro ⟨e, rfl | rfl, hz⟩
-            · rw [he1_set] at hz; simp at hz; tauto
-            · rw [he2_set] at hz; simp at hz; tauto
+            · rw [he1_mem] at hz; tauto
+            · rw [he2_mem] at hz; tauto
           · rintro (rfl | rfl | rfl)
-            · exact ⟨e1, Or.inl rfl, by rw [he1_set]; simp⟩
-            · exact ⟨e1, Or.inl rfl, by rw [he1_set]; simp⟩
-            · exact ⟨e2, Or.inr rfl, by rw [he2_set]; simp⟩
+            · exact ⟨e1, Or.inl rfl, (he1_mem u).mpr (Or.inl rfl)⟩
+            · exact ⟨e1, Or.inl rfl, (he1_mem o1).mpr (Or.inr rfl)⟩
+            · exact ⟨e2, Or.inr rfl, (he2_mem o2).mpr (Or.inr rfl)⟩
         have huo1 : u ≠ o1 := by
           dsimp [o1]; rcases hu1 with h | h
           · simp [h]; intro heq; rw [h, ← heq] at h1lt; omega
@@ -2026,8 +2139,8 @@ lemma card_5subsets_ge2_edges_le {n : ℕ} (E : Finset (Fin n × Fin n)) (Dmax :
           · exact hne (Prod.ext h1a h2b)
           · rw [h1b, h2a] at h1lt; omega
           · rw [h1b, h2b] at h1lt; omega
-        rw [hU3_eq, Finset.card_insert_of_not_mem (by simp [huo1, huo2]), Finset.card_pair ho12]
-      have hR_card : (S \ U3).card = 2 := by rw [Finset.card_sdiff hU3_sub, hScard, hU3_card]
+        rw [hU3_eq, Finset.card_insert_of_notMem (by simp [huo1, huo2]), Finset.card_pair ho12]
+      have hR_card : (S \ U3).card = 2 := by rw [Finset.card_sdiff_of_subset hU3_sub, hScard, hU3_card]
       refine Finset.mem_biUnion.mpr ⟨u, Finset.mem_univ _, Finset.mem_biUnion.mpr
         ⟨{e1, e2}, Finset.mem_powersetCard.mpr ⟨by intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption, Finset.card_pair hne⟩,
          Finset.mem_image.mpr ⟨S \ U3, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hR_card⟩,

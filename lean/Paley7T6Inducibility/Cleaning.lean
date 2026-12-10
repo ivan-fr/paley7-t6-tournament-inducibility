@@ -362,7 +362,7 @@ private lemma degT6_pass1_ub {n : ℕ} (hn : 1 ≤ n) (T : Tournament n) (P : Pa
         hclean u hu w hw (pf u) (pf w) (hpf_eq u hu) (hpf_eq w hw) (fun h => huw (hpf_inj hu hw h))
       rcases (rainbow5_T6_iff T v hvnot hScard pf hpf_inj hcl_pf).mp hSind with ⟨x, hxnot, hxadj⟩
       have hcomp_card : (Finset.univ \ S.image pf).card = 2 := by
-        rw [Finset.card_sdiff (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin,
+        rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin,
             Finset.card_image_of_injOn hpf_inj, hScard]
       have hrem1 : ((Finset.univ \ S.image pf).erase x).card = 1 := by
         rw [Finset.card_erase_of_mem (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hxnot⟩), hcomp_card]
@@ -664,7 +664,7 @@ private lemma reorient_master_ineq {n : ℕ} (hn : 1 ≤ n) (T : Tournament n)
       have haA := (hS_inA a ha).1; have hpa := (hS_inA a ha).2; have hpb := (hS_inA b hb).2
       have h1 : a ∈ S ∩ V (pf a) := Finset.mem_inter.mpr ⟨ha, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpa⟩⟩
       have h2 : b ∈ S ∩ V (pf a) := Finset.mem_inter.mpr ⟨hb, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab ▸ hpb⟩⟩
-      exact Finset.card_le_one.mp (le_of_eq (hrain (pf a) haA)) h1 h2
+      exact Finset.card_le_one.mp (le_of_eq (hrain (pf a) haA)) a h1 b h2
     have hcleanR : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → R.adj a b = P7.adj (pf a) (pf b) := by
       intro a ha b hb hab
       have hane : a ≠ v := fun h => hvnot (h ▸ ha)
@@ -776,7 +776,7 @@ private lemma reorient_master_ineq {n : ℕ} (hn : 1 ≤ n) (T : Tournament n)
         hclean u hu w hw (pf u) (pf w) (hpf_eq u hu) (hpf_eq w hw) (fun h => huw (hpf_inj hu hw h))
       rcases (rainbow5_T6_iff T v hvnot hScard pf hpf_inj hcl_pf).mp hSind with ⟨x, hxnot, hxadj⟩
       have hcomp_card : (Finset.univ \ S.image pf).card = 2 := by
-        rw [Finset.card_sdiff (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin,
+        rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin,
             Finset.card_image_of_injOn hpf_inj, hScard]
       have hrem1 : ((Finset.univ \ S.image pf).erase x).card = 1 := by
         rw [Finset.card_erase_of_mem (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hxnot⟩), hcomp_card]
@@ -867,7 +867,7 @@ private lemma reorient_master_ineq {n : ℕ} (hn : 1 ≤ n) (T : Tournament n)
       (∃ e ∈ E, e.1 ∈ S ∧ e.2 ∈ S)
     have hdisj_RB : ∀ y1 ∈ Finset.univ.erase r, ∀ y2 ∈ Finset.univ.erase r, y1 ≠ y2 →
         Disjoint (RainBad_r y1) (RainBad_r y2) := by
-      intro y1 hy1 y2 hy2 hne; rw [Finset.disjoint_left]; intro S h1 h2
+      intro y1 hy1 y2 hy2 hne; show Disjoint _ _; rw [Finset.disjoint_left]; intro S h1 h2
       have h1a := (Finset.mem_filter.mp (Finset.mem_filter.mp h1).1).2
       have h2a := (Finset.mem_filter.mp (Finset.mem_filter.mp h2).1).2
       have hScard : S.card = 5 := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp (Finset.mem_filter.mp h1).1).1).2
@@ -976,7 +976,7 @@ private lemma reorient_master_ineq {n : ℕ} (hn : 1 ≤ n) (T : Tournament n)
         change (((((Finset.univ : Finset (Fin n)).powersetCard 5).filter fun S =>
           ∀ k ∈ S5, (S ∩ ((V k).erase v).filter (fun u => T.adj v u = P7.adj r k)).card = 1).card)) ≤ _
         rw [hcGood]
-        refine Finset.prod_le_prod' fun k _ => Finset.card_le_card (Finset.filter_subset_filter _ (Finset.erase_subset v _))
+        refine prod_le_prod_nat S5 _ _ fun k _ => Finset.card_le_card (Finset.filter_subset_filter _ (Finset.erase_subset v _))
       have hAll_ge : (∏ k ∈ S5, (V k).card) ≤ (RainAll_r y).card + (if part v = some r ∨ part v = none then 0 else n ^ 4) := by
         have hpe := prod_erase_vert_ge hS5_card V v (fun a _ b _ hab => hV_disj a b hab)
         change _ ≤ (((((Finset.univ : Finset (Fin n)).powersetCard 5).filter fun S =>
@@ -1015,7 +1015,7 @@ private lemma reorient_master_ineq {n : ℕ} (hn : 1 ≤ n) (T : Tournament n)
       have hfac_nn : 0 ≤ 1 - ∏ k ∈ S5, bitFacR (pOutOf T V v) k (P7.adj r k) := by
         have hle1 : ∏ k ∈ S5, bitFacR (pOutOf T V v) k (P7.adj r k) ≤ 1 := by
           calc ∏ k ∈ S5, bitFacR (pOutOf T V v) k (P7.adj r k) ≤ ∏ _k ∈ S5, (1 : ℝ) :=
-                Finset.prod_le_prod (fun k _ => by have := pOutOf_bounds T V v k; cases P7.adj r k <;> simp [bitFacR] <;> linarith)
+                prod_le_prod_real S5 _ _ (fun k _ => by have := pOutOf_bounds T V v k; cases P7.adj r k <;> simp [bitFacR] <;> linarith)
                   (fun k _ => by have := pOutOf_bounds T V v k; cases P7.adj r k <;> simp [bitFacR] <;> linarith)
             _ = 1 := by simp
         linarith
@@ -1054,7 +1054,7 @@ private lemma reorient_master_ineq {n : ℕ} (hn : 1 ≤ n) (T : Tournament n)
     refine Finset.sum_le_sum fun k hk0 => ?_
     have hkne0 : k ≠ 0 := (Finset.mem_erase.mp hk0).1
     let kr := p7Shift r k
-    have hbd := clean50_T6_bound T v ((V kr).erase v) (Finset.not_mem_erase v (V kr)) (P7.adj r kr)
+    have hbd := clean50_T6_bound T v ((V kr).erase v) (Finset.notMem_erase v (V kr)) (P7.adj r kr)
     have hbdR : ((Clean50_other kr).card : ℝ) * 12 ≤
         ((((V kr).erase v).filter (fun u => T.adj v u ≠ P7.adj r kr)).card : ℝ) ^ 2 * (((V kr).erase v).card : ℝ) ^ 3 := by
       exact_mod_cast hbd
@@ -1897,7 +1897,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
             refine Finset.mem_biUnion.mpr ⟨e, heE, Finset.mem_image.mpr ⟨T3, Finset.mem_filter.mpr
               ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hT3_card⟩,
                fun h => (Finset.mem_erase.mp (Finset.erase_subset e.2 _ h)).1 rfl,
-               Finset.not_mem_erase e.2 _, hrec.symm ▸ hT11, fun x hx y hy hcxy hnot => ?_⟩, hrec⟩⟩
+               Finset.notMem_erase e.2 _, hrec.symm ▸ hT11, fun x hx y hy hcxy hnot => ?_⟩, hrec⟩⟩
             rw [hrec] at hx hy
             by_contra hbad
             have hxy : x ≠ y := fun h => hcxy (by rw [h])

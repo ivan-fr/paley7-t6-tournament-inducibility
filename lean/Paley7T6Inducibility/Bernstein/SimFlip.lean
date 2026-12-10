@@ -240,7 +240,7 @@ theorem simFlip_single_bad_arc_rainbow_all_lost {n : ℕ} (T : Tournament n) (pa
   have hrain' : Set.InjOn part' S := fun x hx y hy hxy => hrain hx hy (σ.symm.injective hxy)
   have himg_card : (S.image part').card = 6 := by rw [Finset.card_image_of_injOn hrain', hScard]
   have hcomp_card : (Finset.univ \ S.image part').card = 1 := by
-    rw [Finset.card_sdiff (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin, himg_card]
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin, himg_card]
   rcases Finset.card_eq_one.mp hcomp_card with ⟨miss, hmiss⟩
   have hmiss_not : miss ∉ S.image part' := by
     have hm : miss ∈ Finset.univ \ S.image part' := by rw [hmiss]; simp
@@ -344,7 +344,7 @@ theorem simFlip_single_bad_arc_nonrainbow_zero {n : ℕ} (T : Tournament n) (par
     intro z hzS hcl
     have hcard5 : (S.erase z).card = 5 := by rw [Finset.card_erase_of_mem hzS, hScard]
     have hT6' : T.Induces T6P7 (insert z (S.erase z)) := by rwa [Finset.insert_erase hzS]
-    have hres := clean5_T6_dichotomy T (fun v => some (part v)) z (Finset.not_mem_erase z S) hcard5
+    have hres := clean5_T6_dichotomy T (fun v => some (part v)) z (Finset.notMem_erase z S) hcard5
       (fun _ _ => rfl) (fun x hx y hy px py hpx hpy hne => by
         have hx' := Option.some.inj hpx; have hy' := Option.some.inj hpy
         subst hx'; subst hy'; exact hcl x hx y hy hne) hT6'
@@ -773,7 +773,7 @@ lemma graph_ge2_edges_dichotomy {n : ℕ} (ES : Finset (Fin n × Fin n))
         · exact Finset.mem_filter.mpr ⟨he2, (hmem_pair e2 u).mpr (by rw [he2_set]; simp)⟩
         · exact Finset.mem_filter.mpr ⟨he3, (hmem_pair e3 u).mpr hu3⟩
       have hc3 : ({e1, e2, e3} : Finset (Fin n × Fin n)).card = 3 := by
-        rw [Finset.card_insert_of_not_mem (by simp [hne12, h31.symm]), Finset.card_pair h32.symm]
+        rw [Finset.card_insert_of_notMem (by simp [hne12, h31.symm]), Finset.card_pair h32.symm]
       have hle := Finset.card_le_card hsub3
       rw [hc3] at hle; have := hstar u; omega
     -- `e3` must intersect `e1 = {u, v}` and `e2 = {u, w}`, so `v ∈ e3` and `w ∈ e3`, hence `e3 = {v, w}`!
@@ -829,7 +829,7 @@ lemma graph_ge2_edges_dichotomy {n : ℕ} (ES : Finset (Fin n × Fin n))
         · exact Finset.mem_filter.mpr ⟨he2, (hmem_pair e2 u).mpr (by rw [he2_set]; simp)⟩
         · exact Finset.mem_filter.mpr ⟨he, (hmem_pair e u).mpr hu_e⟩
       have hc3 : ({e1, e2, e} : Finset (Fin n × Fin n)).card = 3 := by
-        rw [Finset.card_insert_of_not_mem (by simp [hne12, Ne.symm h1]), Finset.card_pair (Ne.symm h2)]
+        rw [Finset.card_insert_of_notMem (by simp [hne12, Ne.symm h1]), Finset.card_pair (Ne.symm h2)]
       have hle := Finset.card_le_card hsub3; rw [hc3] at hle; have := hstar u; omega
     · have hsub3 : ({e1, e3, e} : Finset (Fin n × Fin n)) ⊆ ES.filter (fun x => x.1 = v ∨ x.2 = v) := by
         intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
@@ -838,7 +838,7 @@ lemma graph_ge2_edges_dichotomy {n : ℕ} (ES : Finset (Fin n × Fin n))
         · exact Finset.mem_filter.mpr ⟨he3, (hmem_pair e3 v).mpr (by rw [he3_set]; simp)⟩
         · exact Finset.mem_filter.mpr ⟨he, (hmem_pair e v).mpr hv_e⟩
       have hc3 : ({e1, e3, e} : Finset (Fin n × Fin n)).card = 3 := by
-        rw [Finset.card_insert_of_not_mem (by simp [Ne.symm h31, Ne.symm h1]), Finset.card_pair (Ne.symm h3)]
+        rw [Finset.card_insert_of_notMem (by simp [Ne.symm h31, Ne.symm h1]), Finset.card_pair (Ne.symm h3)]
       have hle := Finset.card_le_card hsub3; rw [hc3] at hle; have := hstar v; omega
   · push_neg at hother
     right; right; left
@@ -983,7 +983,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
     let Rain1 (e : Fin n × Fin n) : Finset (Finset (Fin n)) :=
       P6.filter fun S => Set.InjOn part S ∧ E_in S = {e}
     have hdisj_R1 : ∀ e1 ∈ E, ∀ e2 ∈ E, e1 ≠ e2 → Disjoint (Rain1 e1) (Rain1 e2) := by
-      intro e1 _ e2 _ hne; rw [Finset.disjoint_left]; intro S h1 h2
+      intro e1 _ e2 _ hne; show Disjoint _ _; rw [Finset.disjoint_left]; intro S h1 h2
       have a1 := (Finset.mem_filter.mp h1).2.2; have a2 := (Finset.mem_filter.mp h2).2.2
       exact hne (Finset.singleton_injective (a1.symm.trans a2))
     have hsub_G1 : E.biUnion Rain1 ⊆ Gain1 := by
@@ -1067,8 +1067,8 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
             rw [hk] at hp
             exact (Finset.mem_erase.mp (Finset.erase_subset y _ k.2)).1 hp.symm
           have hcard6 : (insert e.1 (insert e.2 ((Rem5.erase y).attach.image fun k => g k.1 k.2))).card = 6 := by
-            rw [Finset.card_insert_of_not_mem (by simp [he12, h1not]),
-                Finset.card_insert_of_not_mem h2not,
+            rw [Finset.card_insert_of_notMem (by simp [he12, h1not]),
+                Finset.card_insert_of_notMem h2not,
                 Finset.card_image_of_injective _ hg_inj, Finset.card_attach, hK4_card]
           refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hcard6⟩, ?_, by simp, by simp⟩
           intro a ha b hb hpeq
@@ -1091,7 +1091,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
             have hkeq : ka = kb := Subtype.ext (ha'.symm.trans (hpeq.trans hb'))
             rw [hkeq]
         have hdisj_P : ∀ y1 ∈ Rem5, ∀ y2 ∈ Rem5, y1 ≠ y2 → Disjoint (Piece y1) (Piece y2) := by
-          intro y1 hy1 y2 hy2 hne; rw [Finset.disjoint_left]; intro S h1 h2
+          intro y1 hy1 y2 hy2 hne; show Disjoint _ _; rw [Finset.disjoint_left]; intro S h1 h2
           rcases Finset.mem_image.mp h1 with ⟨g1, hg1, rfl⟩
           rcases Finset.mem_image.mp h2 with ⟨g2, hg2, heq⟩
           have hy1_in : y1 ∈ Rem5.erase y2 := Finset.mem_erase.mpr ⟨hne, hy1⟩
@@ -1128,7 +1128,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
           have hK4 : (Rem5.erase y).card = 4 := by rw [Finset.card_erase_of_mem hyR, hRem5_card]
           calc ∏ k ∈ Rem5.erase y, ((V k).card : ℝ)
               ≥ ∏ _k ∈ Rem5.erase y, ((73 / 560 : ℝ) * (n : ℝ)) :=
-                Finset.prod_le_prod (fun _ _ => by positivity) (fun k _ => (hw_bounds k).1)
+                prod_le_prod_real (Rem5.erase y) _ _ (fun _ _ => by positivity) (fun k _ => (hw_bounds k).1)
             _ = ((73 / 560 : ℝ) * (n : ℝ)) ^ 4 := by rw [Finset.prod_const, hK4]
         have hle_R : (∑ y ∈ Rem5, ((Piece y).card : ℝ)) ≤ (RainAll.card : ℝ) := by
           have hc := Finset.card_le_card hsub_RA
@@ -1183,11 +1183,11 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
             have he'12 : e'.1 ≠ e'.2 := fun h => by have := (Finset.mem_filter.mp he').2.1; rw [h] at this; omega
             have hU4_card : U4.card = 4 := by
               simp only [U4]
-              rw [Finset.card_insert_of_not_mem (by simp [he12, Ne.symm hd1, Ne.symm hd3]),
-                  Finset.card_insert_of_not_mem (by simp [Ne.symm hd2, Ne.symm hd4]),
+              rw [Finset.card_insert_of_notMem (by simp [he12, Ne.symm hd1, Ne.symm hd3]),
+                  Finset.card_insert_of_notMem (by simp [Ne.symm hd2, Ne.symm hd4]),
                   Finset.card_pair he'12]
             let R2 := S \ U4
-            have hR2_card : R2.card = 2 := by rw [Finset.card_sdiff hU4_sub, hScard, hU4_card]
+            have hR2_card : R2.card = 2 := by rw [Finset.card_sdiff_of_subset hU4_sub, hScard, hU4_card]
             let K2 := R2.image part
             have hK2_card : K2.card = 2 := by
               rw [Finset.card_image_of_injOn (hrain.mono Finset.sdiff_subset), hR2_card]
@@ -1246,7 +1246,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                 refine Finset.sum_le_sum fun _ _ => Finset.sum_le_sum fun K2 hK2 => ?_
                 rw [Finset.card_pi]
                 have hc2 : K2.card = 2 := (Finset.mem_powersetCard.mp hK2).2
-                calc ∏ k ∈ K2, (V k).card ≤ ∏ _k ∈ K2, M := Finset.prod_le_prod' fun k _ => hM_ge k
+                calc ∏ k ∈ K2, (V k).card ≤ ∏ _k ∈ K2, M := prod_le_prod_nat K2 _ _ fun k _ => hM_ge k
                   _ = M ^ 2 := by rw [Finset.prod_const, hc2]
             _ = ∑ e' ∈ E', (K2set e').card * M ^ 2 := by simp [Finset.sum_const]
             _ = E'.card * (3 * M ^ 2) := by
@@ -1272,9 +1272,9 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
             have he12 : e.1 ≠ e.2 := fun h => hp_ne (by rw [h])
             have hU3_card : U3.card = 3 := by
               simp only [U3]
-              rw [Finset.card_insert_of_not_mem (by simp [he12, Ne.symm hw1]), Finset.card_pair (Ne.symm hw2)]
+              rw [Finset.card_insert_of_notMem (by simp [he12, Ne.symm hw1]), Finset.card_pair (Ne.symm hw2)]
             let R3 := S \ U3
-            have hR3_card : R3.card = 3 := by rw [Finset.card_sdiff hU3_sub, hScard, hU3_card]
+            have hR3_card : R3.card = 3 := by rw [Finset.card_sdiff_of_subset hU3_sub, hScard, hU3_card]
             let K3 := R3.image part
             have hK3_card : K3.card = 3 := by
               rw [Finset.card_image_of_injOn (hrain.mono Finset.sdiff_subset), hR3_card]
@@ -1332,7 +1332,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                 refine Finset.sum_le_sum fun _ _ => Finset.sum_le_sum fun K3 hK3 => ?_
                 rw [Finset.card_pi]
                 have hc3 : K3.card = 3 := (Finset.mem_powersetCard.mp hK3).2
-                calc ∏ k ∈ K3, (V k).card ≤ ∏ _k ∈ K3, M := Finset.prod_le_prod' fun k _ => hM_ge k
+                calc ∏ k ∈ K3, (V k).card ≤ ∏ _k ∈ K3, M := prod_le_prod_nat K3 _ _ fun k _ => hM_ge k
                   _ = M ^ 3 := by rw [Finset.prod_const, hc3]
             _ = ∑ w ∈ Wset, (K3set w).card * M ^ 3 := by simp [Finset.sum_const]
             _ = Wset.card * (4 * M ^ 3) := by
@@ -1399,9 +1399,9 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
         rcases hz with rfl | rfl | rfl | rfl <;> assumption
       have hU4_card : U4.card = 4 := by
         simp only [U4]
-        rw [Finset.card_insert_of_not_mem (by simp [he1_ne, hd1, hd2]),
-            Finset.card_insert_of_not_mem (by simp [hd3, hd4]), Finset.card_pair he2_ne]
-      have hR_card : (S \ U4).card = 2 := by rw [Finset.card_sdiff hU4_sub, hScard, hU4_card]
+        rw [Finset.card_insert_of_notMem (by simp [he1_ne, hd1, hd2]),
+            Finset.card_insert_of_notMem (by simp [hd3, hd4]), Finset.card_pair he2_ne]
+      have hR_card : (S \ U4).card = 2 := by rw [Finset.card_sdiff_of_subset hU4_sub, hScard, hU4_card]
       have hbi : ({e1, e2} : Finset (Fin n × Fin n)).biUnion (fun e => ({e.1, e.2} : Finset (Fin n))) = U4 := by
         ext z; simp [U4]; tauto
       exact Finset.mem_biUnion.mpr ⟨{e1, e2},
@@ -1470,8 +1470,8 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
         intro z hz; rcases Finset.mem_insert.mp hz with rfl | hzW
         · exact huS
         · exact (Finset.mem_filter.mp (hW3_sub hzW)).2
-      have hU4_card : (insert u W3).card = 4 := by rw [Finset.card_insert_of_not_mem hunotW, hW3_card]
-      have hR2_card : (S \ insert u W3).card = 2 := by rw [Finset.card_sdiff hU4_sub, hScard, hU4_card]
+      have hU4_card : (insert u W3).card = 4 := by rw [Finset.card_insert_of_notMem hunotW, hW3_card]
+      have hR2_card : (S \ insert u W3).card = 2 := by rw [Finset.card_sdiff_of_subset hU4_sub, hScard, hU4_card]
       refine Finset.mem_biUnion.mpr ⟨u, Finset.mem_univ _, Finset.mem_biUnion.mpr
         ⟨W3, Finset.mem_powersetCard.mpr ⟨fun z hz => (Finset.mem_filter.mp (hW3_sub hz)).1, hW3_card⟩,
          Finset.mem_image.mpr ⟨S \ insert u W3, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hR2_card⟩, ?_⟩⟩⟩
@@ -1590,7 +1590,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
       · by_cases hs : side = true
         · subst hs; subst hca
           have hempty : SliceP3 e true a = ∅ := by
-            rw [Finset.eq_empty_iff_forall_not_mem]; intro S hS
+            rw [Finset.eq_empty_iff_forall_notMem]; intro S hS
             rcases Finset.mem_filter.mp hS with ⟨hSL, _, _, _, h2⟩
             have hge2 : 2 ≤ (E_in S).card := (Finset.mem_filter.mp (Finset.mem_filter.mp hSL).1).2
             rcases Finset.one_lt_card.mp (by omega : 1 < (E_in S).card) with ⟨x1, hx1, x2, hx2, hne⟩
@@ -1614,7 +1614,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
         · by_cases hs : side = false
           · subst hs; subst hcb
             have hempty : SliceP3 e false b = ∅ := by
-              rw [Finset.eq_empty_iff_forall_not_mem]; intro S hS
+              rw [Finset.eq_empty_iff_forall_notMem]; intro S hS
               rcases Finset.mem_filter.mp hS with ⟨hSL, _, _, _, h2⟩
               have hge2 : 2 ≤ (E_in S).card := (Finset.mem_filter.mp (Finset.mem_filter.mp hSL).1).2
               rcases Finset.one_lt_card.mp (by omega : 1 < (E_in S).card) with ⟨x1, hx1, x2, hx2, hne⟩
@@ -1686,7 +1686,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
                 rw [Finset.card_erase_of_mem hcm, Finset.card_erase_of_mem hbm, Finset.card_erase_of_mem haS, hScard]
               refine ⟨hT3_card, fun h => (Finset.mem_erase.mp (Finset.erase_subset b _ (Finset.erase_subset c _ h))).1 rfl,
                 fun h => (Finset.mem_erase.mp (Finset.erase_subset c _ h)).1 rfl,
-                Finset.not_mem_erase c _, hrec.symm ▸ hind, fun x hx y hy hpxy => ?_⟩
+                Finset.notMem_erase c _, hrec.symm ▸ hind, fun x hx y hy hpxy => ?_⟩
               rw [hrec] at hx hy
               have hne_bool : ∀ u1 u2 : Bool, u1 ≠ u2 → u1 = !u2 := fun u1 u2 h => by cases u1 <;> cases u2 <;> simp at h ⊢
               have hcenter_c : T.adj (if side then b else a) c ≠ P7.adj (part (if side then b else a)) (part c) :=
@@ -1944,7 +1944,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
             rw [Finset.card_erase_of_mem hcm, Finset.card_erase_of_mem hbm, Finset.card_erase_of_mem haS, hScard]
           refine ⟨hT3_card, fun h => (Finset.mem_erase.mp (Finset.erase_subset b _ (Finset.erase_subset c _ h))).1 rfl,
             fun h => (Finset.mem_erase.mp (Finset.erase_subset c _ h)).1 rfl,
-            Finset.not_mem_erase c _, hrec.symm ▸ hind, fun x hx y hy hpxy => ?_⟩
+            Finset.notMem_erase c _, hrec.symm ▸ hind, fun x hx y hy hpxy => ?_⟩
           rw [hrec] at hx hy
           have hne_bool : ∀ u1 u2 : Bool, u1 ≠ u2 → u1 = !u2 := fun u1 u2 h => by cases u1 <;> cases u2 <;> simp at h ⊢
           have hpair_clean : ∀ u1 ∈ S, ∀ u2 ∈ S, part u1 ≠ part u2 →
