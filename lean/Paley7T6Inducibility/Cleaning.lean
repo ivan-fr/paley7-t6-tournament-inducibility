@@ -55,7 +55,7 @@ lemma polyFull_symm (p : Fin 7 → ℝ) (σ : Equiv.Perm (Fin 7)) (fl : Bool)
     · rintro ⟨hzy, hzx⟩
       exact ⟨σ.symm z, ⟨fun h => hzy (by rw [← h, σ.apply_symm_apply]), fun h => hzx (by rw [← h, σ.apply_symm_apply])⟩,
         σ.apply_symm_apply z⟩
-  rw [← himg2, Finset.prod_image (fun _ _ _ _ h => σ.injective h)]
+  rw [himg1, ← himg2, Finset.prod_image (fun _ _ _ _ h => σ.injective h)]
   refine Finset.prod_congr rfl fun k hk => ?_
   have hkx : x ≠ k := Ne.symm (Finset.mem_erase.mp (Finset.erase_subset y _ hk)).1
   rw [bitFacR_flip, hσ x k hkx]
@@ -100,7 +100,7 @@ lemma polyX0_p7Shift (p : Fin 7 → ℝ) (r : Fin 7) :
       refine ⟨(p7Shift r).symm z, ⟨fun h => hzy (by rw [← h, (p7Shift r).apply_symm_apply]),
         fun h => hzr (by rw [← (p7Shift r).apply_symm_apply z, h, p7Shift_zero])⟩,
         (p7Shift r).apply_symm_apply z⟩
-  rw [← himg2, Finset.prod_image (fun _ _ _ _ h => (p7Shift r).injective h)]
+  rw [himg1, ← himg2, Finset.prod_image (fun _ _ _ _ h => (p7Shift r).injective h)]
   refine Finset.prod_congr rfl fun k _ => ?_
   have hadj : P7.adj 0 k = P7.adj r (p7Shift r k) := by
     rw [← p7Shift_zero r, p7Shift_adj]
@@ -149,15 +149,31 @@ private lemma actHalfMask_bit (m : Nat) (c : Fin 7) (s : Nat) (fl : Bool) (j : F
       f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6 := by
     unfold actHalfMask
     have h7 : List.finRange 7 = [0, 1, 2, 3, 4, 5, 6] := by decide
-    rw [h7]; dsimp [f]; split_ifs <;> omega
+    have hbit : ∀ k : Fin 7,
+        (if xor (((m >>> (p7GroupMap c s fl k).val) &&& 1) != 0) fl then 1 <<< k.val else 0) =
+        2 ^ k.val * f k := fun k => by
+      dsimp only [f]; split_ifs <;> simp [Nat.shiftLeft_eq]
+    rw [h7]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, hbit]
+    ring
   rw [hsum, Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
   have h0 := hf_lt 0; have h1 := hf_lt 1; have h2 := hf_lt 2; have h3 := hf_lt 3
   have h4 := hf_lt 4; have h5 := hf_lt 5; have h6 := hf_lt 6
-  fin_cases j
-  all_goals
-    have hval : ((f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6) / 2 ^ _) % 2 = f _ := by
-      omega
-    rw [hval]; dsimp [f]; cases xor (((m >>> (p7GroupMap c s fl _).val) &&& 1) != 0) fl <;> rfl
+  fin_cases j <;> dsimp only
+  · rw [show (f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6) / 2 ^ 0 % 2 = f 0 by omega]
+    dsimp [f]; cases xor (((m >>> (p7GroupMap c s fl 0).val) &&& 1) != 0) fl <;> rfl
+  · rw [show (f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6) / 2 ^ 1 % 2 = f 1 by omega]
+    dsimp [f]; cases xor (((m >>> (p7GroupMap c s fl 1).val) &&& 1) != 0) fl <;> rfl
+  · rw [show (f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6) / 2 ^ 2 % 2 = f 2 by omega]
+    dsimp [f]; cases xor (((m >>> (p7GroupMap c s fl 2).val) &&& 1) != 0) fl <;> rfl
+  · rw [show (f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6) / 2 ^ 3 % 2 = f 3 by omega]
+    dsimp [f]; cases xor (((m >>> (p7GroupMap c s fl 3).val) &&& 1) != 0) fl <;> rfl
+  · rw [show (f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6) / 2 ^ 4 % 2 = f 4 by omega]
+    dsimp [f]; cases xor (((m >>> (p7GroupMap c s fl 4).val) &&& 1) != 0) fl <;> rfl
+  · rw [show (f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6) / 2 ^ 5 % 2 = f 5 by omega]
+    dsimp [f]; cases xor (((m >>> (p7GroupMap c s fl 5).val) &&& 1) != 0) fl <;> rfl
+  · rw [show (f 0 + 2 * f 1 + 4 * f 2 + 8 * f 3 + 16 * f 4 + 32 * f 5 + 64 * f 6) / 2 ^ 6 % 2 = f 6 by omega]
+    dsimp [f]; cases xor (((m >>> (p7GroupMap c s fl 6).val) &&& 1) != 0) fl <;> rfl
 
 /-- **Pass-1 Half-Cube Theorem**: If `p : Fin 7 → [0, 1]` does NOT lie in any of the 7
 `P₇`-corner half-cubes, then `polyFull p ≤ 7 / 2`! -/
@@ -177,9 +193,14 @@ theorem nonP7_halfCube_le (p : Fin 7 → ℝ) (hp01 : ∀ j : Fin 7, 0 ≤ p j �
     rw [Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
     have h0 := hb_lt 0; have h1 := hb_lt 1; have h2 := hb_lt 2; have h3 := hb_lt 3
     have h4 := hb_lt 4; have h5 := hb_lt 5; have h6 := hb_lt 6
-    fin_cases j <;>
-    · have hval : ((mv) / 2 ^ _) % 2 = b _ := by dsimp [mv]; omega
-      rw [hval]; dsimp [b]; by_cases h : 1 / 2 ≤ p _ <;> simp [h]
+    fin_cases j <;> dsimp only
+    · rw [show mv / 2 ^ 0 % 2 = b 0 by dsimp [mv]; omega]; dsimp [b]; by_cases h : 1 / 2 ≤ p 0 <;> simp [h]
+    · rw [show mv / 2 ^ 1 % 2 = b 1 by dsimp [mv]; omega]; dsimp [b]; by_cases h : 1 / 2 ≤ p 1 <;> simp [h]
+    · rw [show mv / 2 ^ 2 % 2 = b 2 by dsimp [mv]; omega]; dsimp [b]; by_cases h : 1 / 2 ≤ p 2 <;> simp [h]
+    · rw [show mv / 2 ^ 3 % 2 = b 3 by dsimp [mv]; omega]; dsimp [b]; by_cases h : 1 / 2 ≤ p 3 <;> simp [h]
+    · rw [show mv / 2 ^ 4 % 2 = b 4 by dsimp [mv]; omega]; dsimp [b]; by_cases h : 1 / 2 ≤ p 4 <;> simp [h]
+    · rw [show mv / 2 ^ 5 % 2 = b 5 by dsimp [mv]; omega]; dsimp [b]; by_cases h : 1 / 2 ≤ p 5 <;> simp [h]
+    · rw [show mv / 2 ^ 6 % 2 = b 6 by dsimp [mv]; omega]; dsimp [b]; by_cases h : 1 / 2 ≤ p 6 <;> simp [h]
   -- Show `isP7HalfMask mv = false` from `hnot`!
   have hnot_p7 : isP7HalfMask mv = false := by
     by_contra h
@@ -215,7 +236,7 @@ theorem nonP7_halfCube_le (p : Fin 7 → ℝ) (hp01 : ∀ j : Fin 7, 0 ≤ p j �
   have h01 := hp01 (σ j)
   dsimp [halfCubeA, halfCubeB, p']
   rw [hbit']
-  cases fl <;> by_cases hge : 1 / 2 ≤ p (σ j) <;> simp [σ, hge] <;> norm_num <;> linarith
+  cases fl <;> by_cases hge : 1 / 2 ≤ p (σ j) <;> simp [σ, hge] <;> constructor <;> linarith
 
 /-! ## Section 2: Unified Degree & Single-Vertex Reorientation Bounds -/
 
