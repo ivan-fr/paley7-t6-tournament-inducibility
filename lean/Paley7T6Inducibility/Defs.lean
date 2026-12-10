@@ -662,7 +662,7 @@ theorem T6P7_delete_induces_T11 (v : Fin 6) :
     rw [← hi]; exact i.isLt
   let f : Fin 5 → Fin 6 := fun k => ⟨(e k).val, hlt k⟩
   have hf_inj : Function.Injective f := fun a b hab =>
-    he_inj (Fin.ext (congrArg Fin.val hab))
+    he_inj (Fin.ext (show (e a).val = (e b).val from congrArg Fin.val hab))
   refine ⟨f, ⟨hf_inj, fun a b => ?_⟩, ?_⟩
   · exact he_adj a b
   · ext x
