@@ -1,6 +1,12 @@
 # Inducibility of the 6-Vertex Paley Subtournament $T_6(P_7)$ Is $120/2801$
 
 [![CI](https://github.com/ivan-fr/paley7-t6-tournament-inducibility/actions/workflows/ci.yml/badge.svg)](https://github.com/ivan-fr/paley7-t6-tournament-inducibility/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25036578.svg)](https://doi.org/10.5281/zenodo.25036578)
+[![HexagonMath](https://img.shields.io/badge/HexagonMath-2612.01058-purple.svg)](https://hexagonmath.org/2612.01058)
+[![Preprint PDF](https://img.shields.io/badge/Preprint-PDF-blue.svg)](paper/main.pdf)
+
+**Author:** Ivan Besevic (Independent Researcher, ORCID: [0009-0004-4124-1465](https://orcid.org/0009-0004-4124-1465))  
+**Zenodo Archive:** [10.5281/zenodo.25036578](https://doi.org/10.5281/zenodo.25036578) (Concept DOI: [10.5281/zenodo.25036577](https://doi.org/10.5281/zenodo.25036577)) | **HexagonMath:** [`hexagon:2612.01058`](https://hexagonmath.org/2612.01058) | [paper/main.pdf](paper/main.pdf)
 
 Complete, unconditional, finite-combinatorics proof and **pure-kernel Lean 4.36.0** formalization of the exact inducibility of the unique 6-vertex subtournament $T_6(P_7) := P_7|_{\{0,1,2,3,4,5\}}$ of the 7-vertex Paley tournament $P_7$:
 

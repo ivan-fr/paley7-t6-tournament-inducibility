@@ -9,7 +9,19 @@ authors:
     affiliation: "Independent Researcher"
 license: MIT
 repository-code: "https://github.com/ivan-fr/paley7-t6-tournament-inducibility"
+version: "1.0.0"
 date-released: "2026-12-10"
+doi: "10.5281/zenodo.25036578"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25036578"
+    description: "Zenodo v1.0.0 archive (PDF + source bundle)"
+  - type: doi
+    value: "10.5281/zenodo.25036577"
+    description: "Zenodo concept DOI (all versions)"
+  - type: url
+    value: "https://hexagonmath.org/2612.01058"
+    description: "HexagonMath preprint (hexagon:2612.01058)"
 keywords:
   - combinatorics
   - tournaments
