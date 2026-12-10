@@ -909,16 +909,14 @@ lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
       simp only [hbd j, ↓reduceDIte, Bool.and_eq_true, beq_iff_eq] at hij
       refine ⟨fun hne => ?_, hij.2⟩
       have h1 := hij.1
-      have hbeq : (i == j) = false := beq_false_of_ne hne
-      simp only [hbeq, Bool.false_eq_true, ↓reduceIte, bne_iff_ne] at h1
+      simp only [hne, ↓reduceIte, bne_iff_ne] at h1
       exact h1
     let p : Fin 5 → Fin 5 := fun k => ⟨unpackPermVal (ent - 1) k.val, hbd k⟩
     have hp_inj : Function.Injective p := fun i j hij => by
       by_contra hne'
       exact (hpair i j).1 hne' (congrArg Fin.val hij)
     let y : Fin 5 → Fin 7 := fun k => a (p k)
-    refine ⟨⟨ha_inj.comp hp_inj, fun i j => ?_⟩, ?_⟩
-    · rw [(hpair i j).2, hmask_adj]
+    refine ⟨⟨ha_inj.comp hp_inj, fun i j => (hpair i j).2.trans (hmask_adj (p i) (p j))⟩, ?_⟩
     · ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
       have hp_surj := (Finite.injective_iff_bijective.mp hp_inj).2
       constructor

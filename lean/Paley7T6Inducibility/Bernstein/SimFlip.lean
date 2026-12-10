@@ -998,7 +998,7 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
         _ = ((A_T.filter fun S => (E_in S).card = 0) ∪ Loss2).card := by rw [hunion]
         _ = (A_T.filter fun S => (E_in S).card = 0).card + Loss2.card := Finset.card_union_of_disjoint hdisj02
     rw [hT_eq, ← hk0_eq]
-    omega
+    exact lt_of_lt_of_le (Nat.add_lt_add_left hstrict _) hC_ge
   have hGain1_lb :
       (Gain1.card : ℝ) ≥
         (E.card : ℝ) * (5 * ((73 / 560 : ℝ) * (n : ℝ)) ^ 4 -
