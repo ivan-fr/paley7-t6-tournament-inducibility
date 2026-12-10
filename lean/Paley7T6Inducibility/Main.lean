@@ -83,7 +83,7 @@ theorem finite_upper_bound : ∀ (n : ℕ) (T : Tournament n),
       | succ m =>
       intro T
       by_contra hbad
-      push_neg at hbad
+      push Not at hbad
       -- Pick a global maximizer `Tmax` on `Fin (m + 1)`
       rcases exists_extremal_tournament (m + 1) with ⟨Tmax, _, hmax⟩
       have hgt : (m + 1) ^ 6 + 24 * FlagCert.N0_flag * (m + 1) ^ 5 < 16806 * countT6 Tmax := by
