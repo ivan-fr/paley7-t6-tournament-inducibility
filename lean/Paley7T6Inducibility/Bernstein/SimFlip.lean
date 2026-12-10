@@ -994,7 +994,9 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
               have hpos := Finset.card_pos.mpr ⟨S, hm⟩
               omega
             · exact Or.inr ⟨h, by omega⟩
-      rw [← hAT_card, ← hunion, Finset.card_union_of_disjoint hdisj02]
+      calc countT6 T = A_T.card := hAT_card.symm
+        _ = ((A_T.filter fun S => (E_in S).card = 0) ∪ Loss2).card := by rw [hunion]
+        _ = (A_T.filter fun S => (E_in S).card = 0).card + Loss2.card := Finset.card_union_of_disjoint hdisj02
     rw [hT_eq, ← hk0_eq]
     omega
   have hGain1_lb :
@@ -1098,12 +1100,12 @@ theorem simFlip_countT6_strict_increase {n : ℕ} (hn : 1 ≤ n) (T : Tournament
           rcases ha with rfl | rfl | ⟨ka, rfl⟩ <;> rcases hb with rfl | rfl | ⟨kb, rfl⟩
           · rfl
           · exact absurd hpeq hp_ne
-          · have hk := (Finset.mem_filter.mp (hgV ka.1 ka.2)).2
-            exact absurd (hpeq.trans hk).symm (Finset.mem_erase.mp (Finset.erase_subset p2 _ (Finset.erase_subset y _ ka.2))).1
+          · have hk := (Finset.mem_filter.mp (hgV kb.1 kb.2)).2
+            exact absurd (hpeq.trans hk).symm (Finset.mem_erase.mp (Finset.erase_subset p2 _ (Finset.erase_subset y _ kb.2))).1
           · exact absurd hpeq.symm hp_ne
           · rfl
-          · have hk := (Finset.mem_filter.mp (hgV ka.1 ka.2)).2
-            exact absurd (hpeq.trans hk).symm (Finset.mem_erase.mp (Finset.erase_subset y _ ka.2)).1
+          · have hk := (Finset.mem_filter.mp (hgV kb.1 kb.2)).2
+            exact absurd (hpeq.trans hk).symm (Finset.mem_erase.mp (Finset.erase_subset y _ kb.2)).1
           · have hk := (Finset.mem_filter.mp (hgV ka.1 ka.2)).2
             exact absurd (hk.symm.trans hpeq) (Finset.mem_erase.mp (Finset.erase_subset p2 _ (Finset.erase_subset y _ ka.2))).1
           · have hk := (Finset.mem_filter.mp (hgV ka.1 ka.2)).2

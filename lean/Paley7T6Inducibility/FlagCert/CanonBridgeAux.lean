@@ -1,73 +1,18 @@
 import Paley7T6Inducibility.Defs
 import Paley7T6Inducibility.Classify7
 import Paley7T6Inducibility.FlagCert.Params
-import Paley7T6Inducibility.FlagCert.Shard01
-import Paley7T6Inducibility.FlagCert.Shard02
-import Paley7T6Inducibility.FlagCert.Shard03
-import Paley7T6Inducibility.FlagCert.Shard04
-import Paley7T6Inducibility.FlagCert.Shard05
-import Paley7T6Inducibility.FlagCert.Shard06
-import Paley7T6Inducibility.FlagCert.Shard07
-import Paley7T6Inducibility.FlagCert.Shard08
-import Paley7T6Inducibility.FlagCert.Shard09
-import Paley7T6Inducibility.FlagCert.Shard10
-import Paley7T6Inducibility.FlagCert.Shard11
-import Paley7T6Inducibility.FlagCert.Shard12
 import Mathlib.Tactic
 
 /-!
-# Canonical Position Bridge (`Perm (Fin 7)` Averaging)
+# Canonical Position Bridge Auxiliaries
 
-Connects the fast kernel evaluator `hostCertLHS H` (verified on all 456 canonical hosts
-by `Shard01`..`Shard12`) to the canonical 1-position evaluator `canonTerm (H.induced e)`
-summed over all `e : Equiv.Perm (Fin 7)`:
-  `∑ e : Equiv.Perm (Fin 7), canonTerm (H.induced e e.injective) = 20 * hostCertLHS H`.
-
-Immediate consequences:
-1. `sum_perm_canonTerm_iso`: Isomorphism invariance of the `S₇`-sum.
-2. `all_tourn7_canon_bound`: Every `H : Tournament 7` satisfies
-   `∑ e : Equiv.Perm (Fin 7), canonTerm (H.induced e e.injective) ≤ 20 * certBoundNum`.
+Definitions (`isCanonT11`, `isCanonT6`, `canonTerm`, `canonAllSOS`), fiber cardinality
+lemmas, and `isT6Drop_iff` for the order-7 flag-algebra bridge.
 -/
 
 namespace Paley7T6Inducibility.FlagCert
 
 set_option maxRecDepth 4000
-
-/-- Combining all 12 pure-kernel shards yields the exact certificate inequality on all 456 hosts. -/
-theorem host7_cert_all (hi : Fin 456) : hostCertLHS (host7 hi) ≤ certBoundNum := by
-  have hrange : ∀ start len : Nat, checkHostRange start len = true →
-      start ≤ hi.val → hi.val < start + len → hostCertLHS (host7 hi) ≤ certBoundNum := by
-    intro start len hchk hlo hhi
-    unfold checkHostRange at hchk
-    simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at hchk
-    have hc := hchk ⟨hi.val - start, by omega⟩
-    dsimp only at hc
-    have heq : start + (hi.val - start) = hi.val := by omega
-    simp only [heq, hi.isLt, ↓reduceDIte, decide_eq_true_eq] at hc
-    exact hc
-  by_cases h0 : hi.val < 38
-  · exact hrange 0 38 shard01_ok (by omega) h0
-  by_cases h1 : hi.val < 76
-  · exact hrange 38 38 shard02_ok (by omega) h1
-  by_cases h2 : hi.val < 114
-  · exact hrange 76 38 shard03_ok (by omega) h2
-  by_cases h3 : hi.val < 152
-  · exact hrange 114 38 shard04_ok (by omega) h3
-  by_cases h4 : hi.val < 190
-  · exact hrange 152 38 shard05_ok (by omega) h4
-  by_cases h5 : hi.val < 228
-  · exact hrange 190 38 shard06_ok (by omega) h5
-  by_cases h6 : hi.val < 266
-  · exact hrange 228 38 shard07_ok (by omega) h6
-  by_cases h7 : hi.val < 304
-  · exact hrange 266 38 shard08_ok (by omega) h7
-  by_cases h8 : hi.val < 342
-  · exact hrange 304 38 shard09_ok (by omega) h8
-  by_cases h9 : hi.val < 380
-  · exact hrange 342 38 shard10_ok (by omega) h9
-  by_cases h10 : hi.val < 418
-  · exact hrange 380 38 shard11_ok (by omega) h10
-  exact hrange 418 38 shard12_ok (by omega) (by omega)
 
 def bbit (b : Bool) : Nat := if b then 1 else 0
 
@@ -844,7 +789,7 @@ lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
       have hl : ∀ b : Bool, bbit b < 2 := fun b => by cases b <;> decide
       have h0 := hl b0; have h1 := hl b1; have h2 := hl b2; have h3 := hl b3; have h4 := hl b4
       have h5 := hl b5; have h6 := hl b6; have h7 := hl b7; have h8 := hl b8; have h9 := hl b9
-      rw [Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
+      rw [Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.and_comm, Nat.and_one_is_mod]
       simp only [Nat.shiftLeft_eq]
       fin_cases k <;> dsimp only
       · have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
@@ -881,31 +826,31 @@ lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
       (H.adj (a 1) (a 2)) (H.adj (a 1) (a 3)) (H.adj (a 1) (a 4))
       (H.adj (a 2) (a 3)) (H.adj (a 2) (a 4)) (H.adj (a 3) (a 4))
     intro i j
-    fin_cases i <;> fin_cases j
+    fin_cases i <;> fin_cases j <;> dsimp only
     · exact (Tournament.ofBitmask 5 m10).irrefl 0 |>.trans (H.irrefl _).symm
     · exact h0 ⟨0, by decide⟩
     · exact h0 ⟨1, by decide⟩
     · exact h0 ⟨2, by decide⟩
     · exact h0 ⟨3, by decide⟩
-    · rw [H.total (a 1) (a 0) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨0, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨0, by decide⟩)
     · exact (Tournament.ofBitmask 5 m10).irrefl 1 |>.trans (H.irrefl _).symm
     · exact h0 ⟨4, by decide⟩
     · exact h0 ⟨5, by decide⟩
     · exact h0 ⟨6, by decide⟩
-    · rw [H.total (a 2) (a 0) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨1, by decide⟩)
-    · rw [H.total (a 2) (a 1) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨4, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨1, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨4, by decide⟩)
     · exact (Tournament.ofBitmask 5 m10).irrefl 2 |>.trans (H.irrefl _).symm
     · exact h0 ⟨7, by decide⟩
     · exact h0 ⟨8, by decide⟩
-    · rw [H.total (a 3) (a 0) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨2, by decide⟩)
-    · rw [H.total (a 3) (a 1) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨5, by decide⟩)
-    · rw [H.total (a 3) (a 2) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨7, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨2, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨5, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨7, by decide⟩)
     · exact (Tournament.ofBitmask 5 m10).irrefl 3 |>.trans (H.irrefl _).symm
     · exact h0 ⟨9, by decide⟩
-    · rw [H.total (a 4) (a 0) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨3, by decide⟩)
-    · rw [H.total (a 4) (a 1) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨6, by decide⟩)
-    · rw [H.total (a 4) (a 2) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨8, by decide⟩)
-    · rw [H.total (a 4) (a 3) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨9, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨3, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨6, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨8, by decide⟩)
+    · rw [H.total _ _ (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨9, by decide⟩)
     · exact (Tournament.ofBitmask 5 m10).irrefl 4 |>.trans (H.irrefl _).symm
   let F (x : Nat) : Bool :=
     if x == 0 then false
@@ -925,8 +870,20 @@ lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
        bbit (H.adj a0 a1) + (bbit (H.adj a0 a2) <<< 1) + (bbit (H.adj a0 a3) <<< 2) + (bbit (H.adj a0 a4) <<< 3) +
        (bbit (H.adj a1 a2) <<< 4) + (bbit (H.adj a1 a3) <<< 5) + (bbit (H.adj a1 a4) <<< 6) +
        (bbit (H.adj a2 a3) <<< 7) + (bbit (H.adj a2 a4) <<< 8) + (bbit (H.adj a3 a4) <<< 9)) = m10 := rfl
-  have hdef : isT6Drop H drop = F (t11MaskTable.getD m10 0) :=
-    congrArg (fun k => F (t11MaskTable.getD k 0)) hm10_def
+  have hdef : isT6Drop H drop = F (t11MaskTable.getD m10 0) := by
+    have h1 : isT6Drop H drop =
+        (let s6' := ((List.finRange 7).filter (fun w => w != drop)).toArray
+         let v0' := s6'.getD 0 0
+         let a0 := s6'.getD 1 0; let a1 := s6'.getD 2 0; let a2 := s6'.getD 3 0
+         let a3 := s6'.getD 4 0; let a4 := s6'.getD 5 0
+         let m10' : Nat :=
+           bbit (H.adj a0 a1) + (bbit (H.adj a0 a2) <<< 1) + (bbit (H.adj a0 a3) <<< 2) + (bbit (H.adj a0 a4) <<< 3) +
+           (bbit (H.adj a1 a2) <<< 4) + (bbit (H.adj a1 a3) <<< 5) + (bbit (H.adj a1 a4) <<< 6) +
+           (bbit (H.adj a2 a3) <<< 7) + (bbit (H.adj a2 a4) <<< 8) + (bbit (H.adj a3 a4) <<< 9)
+         let ent' := t11MaskTable.getD m10' 0
+         F ent') := rfl
+    rw [h1]
+    exact congrArg (fun k => F (t11MaskTable.getD k 0)) hm10_def
   rw [hdef]
   generalize hent_eq : t11MaskTable.getD m10 0 = ent
   have hent_emb : ent ≠ 0 →
@@ -937,19 +894,31 @@ lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
     have hsnd := t11MaskTable_sound' ⟨m10, hm10_lt⟩ (hent_eq.symm ▸ hne)
     dsimp only [checkPackedIso] at hsnd
     rw [hent_eq] at hsnd
-    simp only [Bool.and_eq_true, List.all_eq_true, List.mem_finRange, true_implies, beq_iff_eq, decide_eq_true_eq] at hsnd
-    rcases hsnd with ⟨⟨hbd, hinj⟩, hadj⟩
-    let pp := ent - 1
-    let p : Fin 5 → Fin 5 := fun k => ⟨(pp >>> (3 * k.val)) &&& 7, hbd k⟩
+    simp only [List.all_eq_true, List.mem_finRange, true_implies] at hsnd
+    have hbd : ∀ k : Fin 5, unpackPermVal (ent - 1) k.val < 5 := fun k => by
+      have hk := hsnd k
+      by_contra h
+      simp [h] at hk
+    have hpair : ∀ i j : Fin 5,
+        (i ≠ j → unpackPermVal (ent - 1) i.val ≠ unpackPermVal (ent - 1) j.val) ∧
+        T11.adj i j = (Tournament.ofBitmask 5 m10).adj ⟨unpackPermVal (ent - 1) i.val, hbd i⟩ ⟨unpackPermVal (ent - 1) j.val, hbd j⟩ := by
+      intro i j
+      have hi := hsnd i
+      simp only [hbd i, ↓reduceDIte, List.all_eq_true, List.mem_finRange, true_implies] at hi
+      have hij := hi j
+      simp only [hbd j, ↓reduceDIte, Bool.and_eq_true, beq_iff_eq] at hij
+      refine ⟨fun hne => ?_, hij.2⟩
+      have h1 := hij.1
+      have hbeq : (i == j) = false := beq_false_of_ne hne
+      simp only [hbeq, Bool.false_eq_true, ↓reduceIte, bne_iff_ne] at h1
+      exact h1
+    let p : Fin 5 → Fin 5 := fun k => ⟨unpackPermVal (ent - 1) k.val, hbd k⟩
     have hp_inj : Function.Injective p := fun i j hij => by
       by_contra hne'
-      have h1 := hinj i j
-      simp [bne, hne'] at h1
-      exact h1 (congrArg Fin.val hij)
+      exact (hpair i j).1 hne' (congrArg Fin.val hij)
     let y : Fin 5 → Fin 7 := fun k => a (p k)
-    have hy_eq : ∀ k : Fin 5, y k = s6.getD (1 + ((pp >>> (3 * k.val)) &&& 7)) 0 := fun _ => rfl
     refine ⟨⟨ha_inj.comp hp_inj, fun i j => ?_⟩, ?_⟩
-    · rw [hadj i j, hmask_adj]
+    · rw [(hpair i j).2, hmask_adj]
     · ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
       have hp_surj := (Finite.injective_iff_bijective.mp hp_inj).2
       constructor
@@ -1021,7 +990,9 @@ lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
     have hsig_eq : ∀ k : Fin 5, H.adj v0 (g k) = T6P7.adj w (t6DelEmb w k) := fun k => by
       rw [← hfw]; exact (hf_emb.2 w (t6DelEmb w k)).symm
     change (bbit (H.adj v0 (y 0)) + (bbit (H.adj v0 (y 1)) <<< 1) + (bbit (H.adj v0 (y 2)) <<< 2) +
-            (bbit (H.adj v0 (y 3)) <<< 3) + (bbit (H.adj v0 (y 4)) <<< 4)) = 5 ∨ _
+            (bbit (H.adj v0 (y 3)) <<< 3) + (bbit (H.adj v0 (y 4)) <<< 4)) = 5 ∨
+           (bbit (H.adj v0 (y 0)) + (bbit (H.adj v0 (y 1)) <<< 1) + (bbit (H.adj v0 (y 2)) <<< 2) +
+            (bbit (H.adj v0 (y 3)) <<< 3) + (bbit (H.adj v0 (y 4)) <<< 4)) = 11
     rw [hy0, hy1, hy2, hy3, hy4, hsig_eq 0, hsig_eq 1, hsig_eq 2, hsig_eq 3, hsig_eq 4]
     exact hdw.2.2.2
 

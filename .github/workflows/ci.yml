@@ -196,7 +196,9 @@ jobs:
           open("/tmp/before.json", "w").write(json.dumps(sorted(before)))
           '
           /usr/bin/time -f "CanonBridgeAux: elapsed=%E maxRSS=%M KB" lake build Paley7T6Inducibility.FlagCert.CanonBridgeAux
-          echo "=== CanonBridgeAux built, now building CanonBridge ==="
+          echo "=== CanonBridgeAux built, now building CanonBridgeCore ==="
+          /usr/bin/time -f "CanonBridgeCore: elapsed=%E maxRSS=%M KB" lake build Paley7T6Inducibility.FlagCert.CanonBridgeCore
+          echo "=== CanonBridgeCore built, now building CanonBridge ==="
           /usr/bin/time -f "CanonBridge: elapsed=%E maxRSS=%M KB" lake build Paley7T6Inducibility.FlagCert.CanonBridge
           echo "=== CanonBridge built, now building FiniteAvg ==="
           /usr/bin/time -f "FiniteAvg: elapsed=%E maxRSS=%M KB" lake build Paley7T6Inducibility.FlagCert.FiniteAvg
