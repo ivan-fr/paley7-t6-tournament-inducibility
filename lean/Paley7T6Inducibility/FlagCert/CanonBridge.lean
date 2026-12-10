@@ -675,8 +675,6 @@ private lemma t11MaskTable_sound' : ∀ m : Fin 1024,
     ent ≠ 0 → checkPackedIso 5 T11 (Tournament.ofBitmask 5 m.val) (ent - 1) = true := by
   decide +kernel
 
-set_option maxHeartbeats 2400000 in
-
 private def t6DelEmb : Fin 6 → Fin 5 → Fin 6
   | ⟨0, _⟩ => fun i => match i with | ⟨0,_⟩ => 1 | ⟨1,_⟩ => 2 | ⟨2,_⟩ => 3 | ⟨3,_⟩ => 4 | ⟨4,_⟩ => 5
   | ⟨1, _⟩ => fun i => match i with | ⟨0,_⟩ => 3 | ⟨1,_⟩ => 5 | ⟨2,_⟩ => 0 | ⟨3,_⟩ => 2 | ⟨4,_⟩ => 4
@@ -882,34 +880,36 @@ private lemma isT6Drop_iff (H : Tournament 7) (drop : Fin 7) :
         | (have hm : (bbit b0 + bbit b1 * 2 ^ 1 + bbit b2 * 2 ^ 2 + bbit b3 * 2 ^ 3 + bbit b4 * 2 ^ 4 +
               bbit b5 * 2 ^ 5 + bbit b6 * 2 ^ 6 + bbit b7 * 2 ^ 7 + bbit b8 * 2 ^ 8 + bbit b9 * 2 ^ 9) / 2 ^ 9 % 2 = bbit b9 := by omega;
            rw [hm]; cases b9 <;> decide)
+    have h0 := htest (H.adj (a 0) (a 1)) (H.adj (a 0) (a 2)) (H.adj (a 0) (a 3)) (H.adj (a 0) (a 4))
+      (H.adj (a 1) (a 2)) (H.adj (a 1) (a 3)) (H.adj (a 1) (a 4))
+      (H.adj (a 2) (a 3)) (H.adj (a 2) (a 4)) (H.adj (a 3) (a 4))
     intro i j
     fin_cases i <;> fin_cases j
-    all_goals first
-      | exact (Tournament.ofBitmask 5 m10).irrefl _ |>.trans (H.irrefl _).symm
-      | (simp only [Tournament.ofBitmask, Tournament.pairBitIndex, m10];
-         first
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨0, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨1, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨2, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨3, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨4, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨5, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨6, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨7, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨8, by decide⟩
-         | exact htest _ _ _ _ _ _ _ _ _ _ ⟨9, by decide⟩
-         | (rw [H.total _ _ (ha_inj.ne (by decide))]; congr 1;
-            first
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨0, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨1, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨2, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨3, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨4, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨5, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨6, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨7, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨8, by decide⟩
-            | exact htest _ _ _ _ _ _ _ _ _ _ ⟨9, by decide⟩))
+    · exact (Tournament.ofBitmask 5 m10).irrefl 0 |>.trans (H.irrefl _).symm
+    · exact h0 ⟨0, by decide⟩
+    · exact h0 ⟨1, by decide⟩
+    · exact h0 ⟨2, by decide⟩
+    · exact h0 ⟨3, by decide⟩
+    · rw [H.total (a 1) (a 0) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨0, by decide⟩)
+    · exact (Tournament.ofBitmask 5 m10).irrefl 1 |>.trans (H.irrefl _).symm
+    · exact h0 ⟨4, by decide⟩
+    · exact h0 ⟨5, by decide⟩
+    · exact h0 ⟨6, by decide⟩
+    · rw [H.total (a 2) (a 0) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨1, by decide⟩)
+    · rw [H.total (a 2) (a 1) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨4, by decide⟩)
+    · exact (Tournament.ofBitmask 5 m10).irrefl 2 |>.trans (H.irrefl _).symm
+    · exact h0 ⟨7, by decide⟩
+    · exact h0 ⟨8, by decide⟩
+    · rw [H.total (a 3) (a 0) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨2, by decide⟩)
+    · rw [H.total (a 3) (a 1) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨5, by decide⟩)
+    · rw [H.total (a 3) (a 2) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨7, by decide⟩)
+    · exact (Tournament.ofBitmask 5 m10).irrefl 3 |>.trans (H.irrefl _).symm
+    · exact h0 ⟨9, by decide⟩
+    · rw [H.total (a 4) (a 0) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨3, by decide⟩)
+    · rw [H.total (a 4) (a 1) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨6, by decide⟩)
+    · rw [H.total (a 4) (a 2) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨8, by decide⟩)
+    · rw [H.total (a 4) (a 3) (ha_inj.ne (by decide))]; exact congrArg Bool.not (h0 ⟨9, by decide⟩)
+    · exact (Tournament.ofBitmask 5 m10).irrefl 4 |>.trans (H.irrefl _).symm
   let ent := t11MaskTable.getD m10 0
   have hent_emb : ent ≠ 0 →
       let pp := ent - 1
