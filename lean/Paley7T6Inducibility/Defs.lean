@@ -284,7 +284,7 @@ theorem T11_prime :
     have hsum : M.card = ∑ i : Fin 5, b i := by
       dsimp [b]
       rw [← Finset.sum_filter]
-      simp [Finset.filter_mem_eq_inter]
+      simp
     rw [hsum, Fin.sum_univ_five]
     dsimp only [popcount5, m, mv, b]
     by_cases c0 : (0 : Fin 5) ∈ M <;> by_cases c1 : (1 : Fin 5) ∈ M <;>
@@ -662,7 +662,7 @@ theorem T6P7_delete_induces_T11 (v : Fin 6) :
     rw [← hi]; exact i.isLt
   let f : Fin 5 → Fin 6 := fun k => ⟨(e k).val, hlt k⟩
   have hf_inj : Function.Injective f := fun a b hab =>
-    he_inj (Fin.ext (show (e a).val = (e b).val from congrArg Fin.val hab))
+    he_inj (Fin.ext (congrArg (fun x : Fin 6 => x.val) hab))
   refine ⟨f, ⟨hf_inj, fun a b => ?_⟩, ?_⟩
   · exact he_adj a b
   · ext x
