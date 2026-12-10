@@ -2137,7 +2137,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
     have hVAR : ((V k).card : ℝ) ≤ ((VA k).card : ℝ) + (Moved.card : ℝ) := by exact_mod_cast hVA_ge
     have hhalf : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤ (1 / 2 : ℝ) * ((V k).card : ℝ) := by
       have h := hc_half v k hkr
-      have hpos := Nat.cast_pos.mpr (hV_pos k)
+      have hpos : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
       rw [div_le_iff₀ hpos] at h; linarith
     have hposA : (0 : ℝ) < ((VA k).card : ℝ) := Nat.cast_pos.mpr (hVA_pos k)
     rw [div_le_iff₀ hposA]
