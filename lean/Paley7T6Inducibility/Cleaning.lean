@@ -238,7 +238,8 @@ theorem nonP7_halfCube_le (p : Fin 7 → ℝ) (hp01 : ∀ j : Fin 7, 0 ≤ p j �
   dsimp [halfCubeA, halfCubeB, p']
   rw [hbit']
   cases fl <;> by_cases hge : 1 / 2 ≤ p (σ j) <;>
-    simp only [hge, decide_true, decide_false, Bool.xor_false, Bool.xor_true, Bool.false_eq_true, ↓reduceIte] <;>
+    simp only [hge, decide_true, decide_false, Bool.xor_false, Bool.xor_true, Bool.not_true, Bool.not_false,
+      Bool.false_eq_true, ↓reduceIte] <;>
     push_cast <;> constructor <;> linarith
 
 /-! ## Section 2: Unified Degree & Single-Vertex Reorientation Bounds -/
@@ -512,7 +513,8 @@ private lemma degT6_pass1_ub {n : ℕ} (hn : 1 ≤ n) (T : Tournament n) (P : Pa
   have hDeg_nat : Deg.card ≤ D_B.card + D_E.card + D_50.card +
       ((Finset.univ : Finset (Fin 7)).biUnion fun x => (Finset.univ.erase x).biUnion fun y => D_rain x y).card := by
     have h1 := Finset.card_le_card hcover
-    have h2 := Finset.card_union_le (D_B ∪ D_E ∪ D_50) _
+    have h2 := Finset.card_union_le (D_B ∪ D_E ∪ D_50)
+      ((Finset.univ : Finset (Fin 7)).biUnion fun x => (Finset.univ.erase x).biUnion fun y => D_rain x y)
     have h3 := Finset.card_union_le (D_B ∪ D_E) D_50
     have h4 := Finset.card_union_le D_B D_E
     omega
@@ -1315,10 +1317,10 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
             rcases lt_or_gt_of_ne (fun h => hxy (Fin.ext h)) with hlt' | hlt'
             · have hm : (x, y) ∈ EA.filter (fun e' => e'.1 ∈ S ∧ e'.2 ∈ S) :=
                 Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', hcxy, hbad⟩, hx, hy⟩
-              rw [he_eq, Finset.mem_singleton] at hm; exact hnot (by rw [hm])
+              rw [he_eq, Finset.mem_singleton] at hm; exact hnot (by rw [← hm])
             · have hm : (y, x) ∈ EA.filter (fun e' => e'.1 ∈ S ∧ e'.2 ∈ S) :=
                 Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', Ne.symm hcxy, flip_ne_adj T c hcxy hbad⟩, hy, hx⟩
-              rw [he_eq, Finset.mem_singleton] at hm; exact hnot (by rw [Finset.pair_comm, hm])
+              rw [he_eq, Finset.mem_singleton] at hm; exact hnot (by rw [← hm, Finset.pair_comm])
           calc 6 * Err1.card
               ≤ 6 * ∑ e ∈ EA, ((Good3 e).image fun T3 => insert e.1 (insert e.2 T3)).card :=
                 Nat.mul_le_mul_left 6 (le_trans (Finset.card_le_card hsub1) Finset.card_biUnion_le)
@@ -1360,10 +1362,17 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
             (fun u => T.adj v u ≠ P7.adj (c v) (p7Shift (c v) k))).card : ℝ) /
             ((Finset.univ.filter (fun u => (some (c u) : Option (Fin 7)) = some (p7Shift (c v) k))).card : ℝ)) = q := by
         funext k; simp [q, VA, partFiber]
+      have hq_sq : (∑ k ∈ Finset.univ.erase (0 : Fin 7),
+          (if k = 0 then pOutOf T (fun j => Finset.univ.filter (fun u => (some (c u) : Option (Fin 7)) = some j)) v (c v)
+           else (((Finset.univ.filter (fun u => (some (c u) : Option (Fin 7)) = some (p7Shift (c v) k))).filter
+             (fun u => T.adj v u ≠ P7.adj (c v) (p7Shift (c v) k))).card : ℝ) /
+             ((Finset.univ.filter (fun u => (some (c u) : Option (Fin 7)) = some (p7Shift (c v) k))).card : ℝ)) ^ 2) =
+          ∑ k ∈ Finset.univ.erase (0 : Fin 7), (q k) ^ 2 := by
+        refine Finset.sum_congr rfl fun k _ => by rw [← congr_fun hq_eq k]
       have hMA_eq : (Finset.univ : Finset (Fin 7)).sup
           (fun k => (Finset.univ.filter (fun u => (some (c u) : Option (Fin 7)) = some k)).card) = MA := by
         simp [MA, VA, partFiber]
-      rw [hq_eq, hMA_eq] at hmaster
+      rw [hq_eq, hq_sq, hMA_eq] at hmaster
       have hbox := hcube_box q (by simpa [q] using pOutOf_bounds T VA v (c v)) (fun k hk0 => by
         simp only [q, hk0, ↓reduceIte]
         have hne : p7Shift (c v) k ≠ c v := fun h => hk0 ((p7Shift (c v)).injective (h.trans (p7Shift_zero (c v)).symm))
@@ -1430,7 +1439,7 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
           have cb := (Finset.mem_filter.mp (Finset.mem_filter.mp h2).1).2
           exact hab (ca.symm.trans cb)
         rw [← Finset.card_biUnion hdisj]
-        congr 1; ext u; simp only [badNeighOf, VA, partFiber, Finset.mem_biUnion, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
+        congr 1; ext u; simp only [badNeighOf, VA, partFiber, Finset.mem_biUnion, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
         constructor
         · rintro ⟨hcu, hadj⟩; exact ⟨c u, Ne.symm hcu, rfl, hadj⟩
         · rintro ⟨k, hk, rfl, hadj⟩; exact ⟨Ne.symm hk, hadj⟩
@@ -1442,7 +1451,7 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
         have hposR : (0 : ℝ) < ((VA k).card : ℝ) := Nat.cast_pos.mpr (hVA_pos k)
         have heq : (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) =
             ((VA k).card : ℝ) * ((((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ)) := by
-          exact (mul_div_cancel₀ _ (ne_of_gt hposR)).symm
+          rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hposR)]
         rw [heq]; exact mul_le_mul_of_nonneg_right (hwA_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       calc ∑ k ∈ Finset.univ.erase (c v), (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ)
           ≤ ∑ k ∈ Finset.univ.erase (c v), ((87 / 560 : ℝ) * (n : ℝ)) *
@@ -1857,7 +1866,8 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
         exact_mod_cast (by rw [← Finset.card_union_of_disjoint hdisjF, hunionF])
       have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
       have hfac_nn : 0 ≤ 1 - (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ) := by
-        have hle : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤ ((V k).card : ℝ) := by linarith [Nat.cast_nonneg ((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card]
+        have hle : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤ ((V k).card : ℝ) := by
+          linarith [(Nat.cast_nonneg _ : (0 : ℝ) ≤ (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ))]
         rw [sub_nonneg, div_le_one hposR]; exact hle
       have heq : (((V k).filter (fun u => T.adj v u = P7.adj (c v) k)).card : ℝ) =
           (1 - (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) * ((V k).card : ℝ) := by
@@ -2064,7 +2074,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
         have hposR : (0 : ℝ) < ((V k).card : ℝ) := Nat.cast_pos.mpr (hV_pos k)
         have heq : (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) =
             ((V k).card : ℝ) * ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := by
-          exact (mul_div_cancel₀ _ (ne_of_gt hposR)).symm
+          rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hposR)]
         rw [heq]; exact mul_le_mul_of_nonneg_right (hwP_bounds k).2 (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       calc _ ≤ ∑ k ∈ Finset.univ.erase (c v), ((1 / 7 + 1 / 89 : ℝ) * (n : ℝ)) *
               ((((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((V k).card : ℝ)) := Finset.sum_le_sum hpt
