@@ -979,15 +979,12 @@ private lemma check1BadCompat_of_emb {p1 p2 p3 : Fin 7} (π : Fin 5 → Fin 5)
   dsimp only
   simp only [hne 1 0 (by decide), hok 0 1, hok 1 0, Bool.true_and]
   rw [List.any_eq_true]; refine ⟨π 2, List.mem_finRange _, ?_⟩
-  dsimp only
   simp only [hne 2 0 (by decide), hne 2 1 (by decide),
     hok 0 2, hok 2 0, hok 1 2, hok 2 1, Bool.true_and]
   rw [List.any_eq_true]; refine ⟨π 3, List.mem_finRange _, ?_⟩
-  dsimp only
   simp only [hne 3 0 (by decide), hne 3 1 (by decide), hne 3 2 (by decide),
     hok 0 3, hok 3 0, hok 1 3, hok 3 1, hok 2 3, hok 3 2, Bool.true_and]
   rw [List.any_eq_true]; refine ⟨π 4, List.mem_finRange _, ?_⟩
-  dsimp only
   simp only [hne 4 0 (by decide), hne 4 1 (by decide), hne 4 2 (by decide), hne 4 3 (by decide),
     hok 0 4, hok 4 0, hok 1 4, hok 4 1, hok 2 4, hok 4 2, hok 3 4, hok 4 3, Bool.true_and]
 
@@ -1574,11 +1571,11 @@ lemma prod5_distinct_lb {w : Fin 7 → ℝ} {D : ℝ} (hD : 0 ≤ D)
             ← Finset.mul_sum, ← Finset.sum_mul, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum]
         ring
       linarith
-    rw [hScard] at hcs; norm_num at hcs
     have hsq_eq : ∑ k ∈ S, |1 - 7 * w k| ^ 2 = 49 * ∑ k ∈ S, (w k - 1 / 7) ^ 2 := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [sq_abs]; ring
+    rw [hScard, Nat.cast_ofNat, hsq_eq] at hcs
     have hsub_bal : ∑ k ∈ S, (w k - 1 / 7) ^ 2 ≤ D ^ 2 :=
       le_trans (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) (fun _ _ _ => sq_nonneg _)) hbal
     -- `5 * 49 = 245 ≤ 3969 / 16 = 248.0625 = (63/4)^2`!
@@ -2099,9 +2096,9 @@ lemma card_5subsets_ge2_edges_le {n : ℕ} (E : Finset (Fin n × Fin n)) (Dmax :
             · rw [he1_mem] at hz; tauto
             · rw [he2_mem] at hz; tauto
           · rintro (rfl | rfl | rfl)
-            · exact ⟨e1, Or.inl rfl, (he1_mem z).mpr (Or.inl rfl)⟩
-            · exact ⟨e1, Or.inl rfl, (he1_mem z).mpr (Or.inr rfl)⟩
-            · exact ⟨e2, Or.inr rfl, (he2_mem z).mpr (Or.inr rfl)⟩
+            · exact ⟨e1, Or.inl rfl, (he1_mem _).mpr (Or.inl rfl)⟩
+            · exact ⟨e1, Or.inl rfl, (he1_mem _).mpr (Or.inr rfl)⟩
+            · exact ⟨e2, Or.inr rfl, (he2_mem _).mpr (Or.inr rfl)⟩
         have huo1 : u ≠ o1 := by
           dsimp [o1]; rcases hu1 with h | h
           · simp [h]; intro heq; rw [h, ← heq] at h1lt; omega
