@@ -1475,7 +1475,7 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
   have hs3 := hstageA_step (13 / 25) (19 / 20) (8 / 100) (by norm_num) cubeSlope_13_25 hdk_init hd2
   have hdk3 : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
       (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ) ≤ 9 / 20 := fun v k hkr =>
-    le_trans (hs3.1 v k hkr) (by dsimp only; norm_num)
+    le_trans (hs3.1 v k hkr) (by norm_num)
   have hd3 : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ (7 / 100 : ℝ) * (n : ℝ) := by
     have h : (87 / 560 : ℝ) * ((16807 * ((43 / 6 : ℝ) * (87 / 560 : ℝ) ^ 3 * (1 / 2000 : ℝ) +
       (1 / 8 : ℝ) * (1 / 2000 : ℝ) ^ 2 + (1 / 4 : ℝ) * (1 / 2000 : ℝ) * (8 / 100 : ℝ))) / (19 / 20 : ℝ)) ≤ 7 / 100 := by norm_num
@@ -1483,7 +1483,7 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
   have hs4 := hstageA_step (9 / 20) (23 / 20) (7 / 100) (by norm_num) cubeSlope_9_20 hdk3 hd3
   have hdk4 : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
       (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ) ≤ 1 / 3 := fun v k hkr =>
-    le_trans (hs4.1 v k hkr) (by dsimp only; norm_num)
+    le_trans (hs4.1 v k hkr) (by norm_num)
   have hd4 : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ (52 / 1000 : ℝ) * (n : ℝ) := by
     have h : (87 / 560 : ℝ) * ((16807 * ((43 / 6 : ℝ) * (87 / 560 : ℝ) ^ 3 * (1 / 2000 : ℝ) +
       (1 / 8 : ℝ) * (1 / 2000 : ℝ) ^ 2 + (1 / 4 : ℝ) * (1 / 2000 : ℝ) * (7 / 100 : ℝ))) / (23 / 20 : ℝ)) ≤ 52 / 1000 := by norm_num
@@ -1491,7 +1491,7 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
   have hs5 := hstageA_step (1 / 3) (8 / 5) (52 / 1000) (by norm_num) cubeSlope_1_3 hdk4 hd4
   have hdk5 : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
       (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ) ≤ 1 / 4 := fun v k hkr =>
-    le_trans (hs5.1 v k hkr) (by dsimp only; norm_num)
+    le_trans (hs5.1 v k hkr) (by norm_num)
   have hd5 : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ (35 / 1000 : ℝ) * (n : ℝ) := by
     have h : (87 / 560 : ℝ) * ((16807 * ((43 / 6 : ℝ) * (87 / 560 : ℝ) ^ 3 * (1 / 2000 : ℝ) +
       (1 / 8 : ℝ) * (1 / 2000 : ℝ) ^ 2 + (1 / 4 : ℝ) * (1 / 2000 : ℝ) * (52 / 1000 : ℝ))) / (8 / 5 : ℝ)) ≤ 35 / 1000 := by norm_num
@@ -1499,7 +1499,7 @@ private lemma stageA_to_clean_P7_blowup {n : ℕ} (hn1 : 1 ≤ n) (T : Tournamen
   have hs6 := hstageA_step (1 / 4) 2 (35 / 1000) (by norm_num) cubeSlope_1_4 hdk5 hd5
   have hdk6 : ∀ v : Fin n, ∀ k : Fin 7, k ≠ c v →
       (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) / ((VA k).card : ℝ) ≤ 3 / 20 := fun v k hkr =>
-    le_trans (hs6.1 v k hkr) (by dsimp only; norm_num)
+    le_trans (hs6.1 v k hkr) (by norm_num)
   have hd6 : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ (25 / 1000 : ℝ) * (n : ℝ) := by
     have h : (87 / 560 : ℝ) * ((16807 * ((43 / 6 : ℝ) * (87 / 560 : ℝ) ^ 3 * (1 / 2000 : ℝ) +
       (1 / 8 : ℝ) * (1 / 2000 : ℝ) ^ 2 + (1 / 4 : ℝ) * (1 / 2000 : ℝ) * (35 / 1000 : ℝ))) / (2 : ℝ)) ≤ 25 / 1000 := by norm_num
@@ -2130,7 +2130,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
           cases hp : P.part u with
           | none => exfalso; exact huB (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩))
           | some j =>
-            by_contra hne; exact huB (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], by rw [hcu]; exact hne⟩))
+            by_contra hne; exact huB (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hp], by rw [hcu, hp]; exact hne⟩))
       exact le_trans (Finset.card_le_card hsub) (Finset.card_union_le _ _)
     have hbadR : (((VA k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) ≤
         (((V k).filter (fun u => T.adj v u ≠ P7.adj (c v) k)).card : ℝ) + (Bmove.card : ℝ) := by exact_mod_cast hbad_le
@@ -2159,7 +2159,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n) (T :
     have hAllA_card : AllA.card = 2 * (badEdges T c).card := by
       rw [← sum_card_badNeighOf_eq]
       simp only [badNeighOf, AllA, Finset.card_filter]
-      exact (Fintype.sum_prod_type _).symm
+      exact Fintype.sum_prod_type _
     -- Every `(x, y) ∈ AllA` is EITHER in `E_stay`, OR `x ∈ Bmove` (with `y ∈ badNeighOf T c x`),
     -- OR `y ∈ Bmove` (with `x ∈ badNeighOf T c y`)!
     have hsub : AllA ⊆ E_stay ∪
