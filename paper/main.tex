@@ -1,0 +1,416 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={The Inducibility of the 6-Vertex Paley Subtournament T_6(P_7) Is 120/2801},
+  pdfauthor={Ivan Besevic (Independent Researcher)}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Pseven}{P_7}
+\newcommand{\Tsix}{T_6(\Pseven)}
+\newcommand{\Televen}{T_{11}}
+
+\title{The Inducibility of the 6-Vertex Paley Subtournament $T_6(P_7)$ Is $120/2801$:\\
+A Machine-Checked Finite Proof via Order-7 Quantitative Stability}
+
+\author{Ivan Besevic\\
+\small Independent Researcher\\
+\small ORCID: \href{https://orcid.org/0009-0004-4124-1465}{0009-0004-4124-1465}}
+
+\date{December 10, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Let $\Tsix$ denote the unique $6$-vertex subtournament of the $7$-vertex Paley tournament $\Pseven$
+(the unique strongly connected, prime, $6$-vertex tournament with score sequence $(2,2,2,3,3,3)$ and
+automorphism group of order $3$). Since every $6$-subset of $\Pseven$ induces $\Tsix$, iterated balanced
+blow-ups of $\Pseven$ achieve asymptotic $\Tsix$-density $720 / (7^6 - 7) = 120/2801$.
+
+We prove unconditionally that this lower bound is sharp, establishing both an explicit finite-order
+upper bound
+\[
+  16806 \cdot \mathrm{count}_{\Tsix}(T) \;\le\; n^6 + 24 \cdot 10^{15}\, n^5
+\]
+for every $n \in \N$ and every $n$-vertex tournament $T$, and the exact asymptotic inducibility
+\[
+  I(\Tsix) \;=\; \lim_{n \to \infty} \frac{\max_{|V(T)|=n} \mathrm{count}_{\Tsix}(T)}{\binom{n}{6}}
+  \;=\; \frac{120}{2801}.
+\]
+The proof works entirely in finite combinatorics without Szemeredi's Regularity Lemma, graphons, or
+compactness. It rests on four exact, independently checkable pillars:
+(i) an exact rational $9$-step Muirhead sum-of-squares inequality on the $6$-simplex,
+(ii) an ultra-compact exact integer order-$7$ flag-algebra stability certificate across all $456$
+unlabeled $7$-vertex tournaments using $T_{11}$-seeds (only $3$ active PSD blocks of total rank $24$),
+(iii) a multilinear and convex-quadratic corner-maximum cleaning argument requiring just $11$ pure-integer
+$128$-corner box checks and a $7$-step contraction (zero Bernstein subdivision and zero corner-shell
+boxes), and
+(iv) a simultaneous-flip closure using a $6$-vertex graph dichotomy with exact $P_3$ and $K_3$ multiset
+weights. The entire proof is formally verified in the pure kernel of Lean~4.36.0 using strictly the
+three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), with zero
+\texttt{sorry} and zero external trusted checkers.
+\end{abstract}
+
+\section{Introduction}
+
+The \emph{inducibility} $I(H)$ of a $k$-vertex tournament $H$, introduced for graphs by Pippenger and
+Golumbic~\cite{PG75}, is the maximum asymptotic induced density of $H$ in large tournaments:
+\[
+  I(H) \;=\; \lim_{n \to \infty} \frac{\mathrm{maxCount}_H(n)}{\binom{n}{k}},
+  \qquad
+  \mathrm{maxCount}_H(n) \;=\; \max_{|V(T)|=n} \#\Bigl\{S \in \binom{V(T)}{k} : T[S] \cong H\Bigr\}.
+\]
+The inducibilities of all tournaments on at most $4$ vertices were settled in early work and unified by
+Coregliano, Parente, and Sato~\cite{CPS19}. For $5$-vertex tournaments, Burke, Lidicky, Pfender, and
+Phillips~\cite{BLPP26} resolved most of the remaining open cases, and the final open strongly connected
+$5$-vertex case --- the unique $5$-vertex Paley subtournament $\Televen$, with $I(\Televen) = 3/20$ ---
+was recently closed unconditionally via quantitative flag-algebra stability and Lean~4 formalization~\cite{Bes26}.
+In parallel, rapid progress on $6$-vertex graph inducibility has been driven by flag algebras and stability
+methods (see Bodnar, Gao, Leon, Liu, Pikhurko, and Sun~\cite{BGLLPS26}).
+
+On $6$ vertices, the unique subtournament $\Tsix := \Pseven|_{\{0,1,2,3,4,5\}}$ of the $7$-vertex Paley
+tournament $\Pseven$ (whose directed arcs are $i \to j$ whenever $j - i \equiv 1, 2, 4 \pmod 7$) is a
+natural next benchmark for exact tournament inducibility:
+\begin{itemize}
+  \item $\Tsix$ is \emph{prime} (no nontrivial homogeneous module of size $2, 3, 4,$ or $5$),
+        \emph{strongly connected}, and has score sequence $(2,2,2,3,3,3)$ and $|\mathrm{Aut}(\Tsix)| = 3$.
+  \item Every $6$-subset of $\Pseven$ induces $\Tsix$ (yielding $7$ copies in $\Pseven$), and every
+        $5$-vertex deletion of $\Tsix$ induces the prime $5$-vertex tournament $\Televen$ (with
+        $|\mathrm{Aut}(\Televen)| = 1$).
+  \item Iterated balanced blow-ups of $\Pseven$ satisfy the recursion
+        $f(7m) = 7m^6 + 7 f(m)$, giving $f(7^d) = \frac{7^{6d} - 7^d}{7^6 - 7} \cdot 7 = \frac{7^{6d} - 7^d}{16806}$,
+        hence the asymptotic lower bound
+        \[
+          I(\Tsix) \;\ge\; \frac{6!}{16806} \;=\; \frac{720}{16806} \;=\; \frac{120}{2801}
+          \;\approx\; 0.0428418422.
+        \]
+\end{itemize}
+
+\begin{theorem}[Main Finite-Order Bound and Exact Inducibility]\label{thm:main}
+Let $N_0 := 10^{15}$.
+\begin{enumerate}
+  \item \textup{(\texttt{Paley7T6Inducibility.finite\_upper\_bound})} For every $n \in \N$ and every
+        tournament $T$ on $n$ vertices,
+        \[
+          16806 \cdot \mathrm{count}_{\Tsix}(T) \;\le\; n^6 + 24 N_0 \, n^5.
+        \]
+  \item \textup{(\texttt{Paley7T6Inducibility.maxCountT6\_lower\_bound})} For every $n \in \N$, the
+        iterated balanced $\Pseven$ blow-up satisfies
+        \[
+          n^6 \;\le\; 16806 \cdot \mathrm{maxCount}_{\Tsix}(n) + 500 \, n^5.
+        \]
+  \item \textup{(\texttt{Paley7T6Inducibility.paley7\_t6\_inducibility\_exact})} Consequently,
+        \[
+          I(\Tsix) \;=\; \lim_{n \to \infty} \frac{\mathrm{maxCount}_{\Tsix}(n)}{\binom{n}{6}}
+          \;=\; \frac{120}{2801}.
+        \]
+\end{enumerate}
+\end{theorem}
+
+\subsection{Architectural Innovations Over the $5$-Vertex Case}
+
+A naive generalization of the $5$-vertex proof of $I(\Televen) = 3/20$~\cite{Bes26} to a $6$-vertex
+pattern would appear to require order-$8$ flag algebras (thousands of hosts) and higher-degree
+Bernstein certificates. Remarkably, two structural miracles of $\Tsix$ make the $6$-vertex proof
+\emph{substantially simpler and more compact} than the $5$-vertex proof:
+\begin{enumerate}
+  \item \textbf{Order-$7$ stability via $\Televen$-seeds (rank $24$ across $3$ blocks).}
+        Instead of seeding with a $6$-vertex copy of $\Tsix$ (which would need $6 + 2 = 8$ vertices to
+        measure crossing errors and balance), we seed with a $5$-vertex copy of $\Televen$. Every
+        $\Tsix$ contains six copies of $\Televen$, and $\Televen$-seeded partitions fit inside
+        order~$7$ ($456$ unlabeled hosts). Remarkably, trace-minimized SDP certification causes all
+        $12$ of the $(t=5, m=6)$ blocks to vanish identically: just $3$ active blocks of total rank
+        $24$ close quantitative stability with strict margin $-3.434 \times 10^{-4} < 0$.
+  \item \textbf{Purely multilinear vertex degree and zero-shell cleaning.}
+        Because every $5$-subset of $\Tsix$ induces the \emph{prime} tournament $\Televen$, every
+        mixed non-rainbow $5$-part-type ($2$-$1$-$1$-$1$, $2$-$2$-$1$, $3$-$1$-$1$, $3$-$2$, $4$-$1$)
+        contributes \emph{identically zero} clean copies of $\Tsix$! Thus the normalized rainbow
+        degree polynomial $\mathrm{polyFull}(p)$ is purely multilinear (degree $1$ in each coordinate),
+        and the single-vertex reorientation objective is affine in $p_0$ and convex quadratic in each
+        bad-fraction variable $d_k$. Both attain their box maxima at the $2^7 = 128$ corners, eliminating
+        all Bernstein subdivision, all corner shells, and the $24 \times 24$ gradient grid from~\cite{Bes26}.
+\end{enumerate}
+
+\section{Pillar 1: Clean Blow-Up Recursion and the 6-Simplex SOS Inequality}
+
+Because $\Tsix$ is prime and every $6$-subset of $\Pseven$ induces $\Tsix$, a $6$-subset $S$ of a
+clean $\Pseven$ blow-up $T$ with part sizes $a_0, \dots, a_6$ induces $\Tsix$ if and only if either
+$S$ picks one vertex from each of $6$ distinct parts or $S$ lies completely inside a single part $A_i$:
+\[
+  \mathrm{count}_{\Tsix}(T) \;=\; e_6(a_0, \dots, a_6) + \sum_{i=0}^{6} \mathrm{count}_{\Tsix}(T[A_i]),
+\]
+where $e_6(a_0, \dots, a_6) = \sum_{j=0}^{6} \prod_{i \ne j} a_i$.
+
+\begin{proposition}[Exact 6-Simplex Muirhead-SOS Inequality, \texttt{SimplexIneq.lean}]\label{prop:simplex}
+For all nonnegative real numbers $a_0, \dots, a_6 \ge 0$,
+\[
+  16806 \, e_6(a_0, \dots, a_6) + \sum_{i=0}^{6} a_i^6 \;\le\; \left(\sum_{i=0}^{6} a_i\right)^6.
+\]
+\end{proposition}
+
+\begin{proof}[Proof outline]
+Multiply $\bigl(\sum_{i=0}^{6} a_i\bigr)^6 - \sum_{i=0}^{6} a_i^6 - 720\,e_6(a)$ by $10$.
+Each monomial of $k \in \{2,3,4,5\}$ distinct variables among $a_0, \dots, a_6$ appears in exactly
+$7 - k$ of the seven $6$-variable subsets, yielding the exact identity
+\[
+  10\left(\Bigl(\sum_{i=0}^{6} a_i\Bigr)^6 - \sum_{i=0}^{6} a_i^6 - 720\,e_6(a)\right)
+  \;=\; \sum_{j=0}^{6} F_6\bigl(a|_{\{0,\dots,6\}\setminus\{j\}}\bigr),
+\]
+where, writing $s_\lambda$ for the elementary orbit sum of distinct monomials of shape $\lambda$ in
+$6$ variables $(a,b,c,d,e,f)$,
+\[
+  F_6 \;=\; 12 s_{51} + 30 s_{42} + 75 s_{411} + 40 s_{33} + 150 s_{321} + 400 s_{3111}
+            + 225 s_{222} + 600 s_{2211} + 1800 s_{21111}.
+\]
+A $9$-step telescoping Muirhead chain of explicit sums of squares of the form $(x - y)^2 m \ge 0$
+(verified identically in \texttt{SimplexIneq.lean}) yields $F_6(a,b,c,d,e,f) \ge 160860\,abcdef$.
+Summing over the $7$ choices of $j$ gives
+$10\bigl((\sum a_i)^6 - \sum a_i^6 - 720 e_6(a)\bigr) \ge 160860\,e_6(a)$, and dividing by $10$ yields
+$(16086 + 720)\,e_6(a) = 16806\,e_6(a) \le (\sum a_i)^6 - \sum a_i^6$.
+\end{proof}
+
+\section{Pillar 2: Order-7 Quantitative Flag-Algebra Stability via $\Televen$-Seeds}
+
+Given an embedding $y : V(\Televen) \hookrightarrow V(T)$ of $\Televen$ into an $n$-vertex tournament $T$,
+every vertex $v \notin \mathrm{im}(y)$ has a $5$-bit out-signature into $(y_0, \dots, y_4)$. Exactly $12$
+of the $32$ possible signatures match a unique vertex $p \in \{0,\dots,6\}$ of $\Pseven$ (two signatures
+for each $p \in \{0,\dots,4\}$, since the intra-part arc to $y_p$ is free, and one signature each for
+$p \in \{5, 6\}$). Placing $y_k$ in $V_k$ ($k \le 4$) and all remaining vertices with unmatched signatures
+into $B$ defines a seeded partition $P = (V_0, \dots, V_6, B)$ with defect statistics
+\[
+  \varepsilon_B(P) := \frac{|B|}{n}, \qquad
+  \varepsilon_E(P) := \frac{1}{n^2}\#\{(u,v) \in (V \setminus B)^2 : p(u) \ne p(v),\; T(u,v) \ne \Pseven(p(u),p(v))\},
+\]
+and $\mathrm{bal}(P) := \sum_{i=0}^{6} \bigl(\frac{|V_i|}{n} - \frac{1}{7}\bigr)^2$.
+
+\begin{theorem}[Order-7 Quantitative Stability, \texttt{FlagCert.exists\_stable\_T11\_seed}]\label{thm:stability}
+For every $n \ge N_0 = 10^{15}$ and every $n$-vertex tournament $T$ satisfying
+$2801 \cdot \mathrm{count}_{\Tsix}(T) \ge 120 \binom{n}{6}$, there exists a $\Televen$-seeded
+partition $P$ of $T$ such that
+\[
+  20\,\varepsilon_B(P) + 120\,\varepsilon_E(P) + 200\,\mathrm{bal}(P) \;\le\; \frac{1}{40}.
+\]
+\end{theorem}
+
+\begin{proof}[Certificate summary]
+Define the order-$7$ functional with weights $(c_B, c_E, c_{\mathrm{bal}}) = (20, 120, 200)$,
+threshold $\tau = 1/40$, and Lagrange multiplier $\mu = 2801/6$:
+\[
+  \Psi(H) \;:=\; \Phi_{20,120,200}(H) - \frac{1}{40}\,d_{\Televen}(H)
+  + \frac{2801}{6}\!\left(d_{\Tsix}(H) - \frac{120}{2801}\right)
+  + \sum_{b=0}^{2} \mathrm{SOS}_b(H).
+\]
+Notice that $\mu = 2801/6$ cancels the prime factor $2801$ from the target density $120/2801$, keeping
+the common denominator at $D = 35280$. The certificate \texttt{certs/t6\_p7\_stability\_cert.json}
+provides exact integer PSD factorizations $Q_b = \frac{1}{S^2}\sum_{r=1}^{R_b} v_{b,r} v_{b,r}^{\top}$
+with scale $S = 50000$ across just $3$ active blocks:
+\begin{center}
+\begin{tabular}{cccccr}
+\toprule
+Block $b$ & Type $\sigma$ & Flag order $m$ & \# Flags & Rank $R_b$ & Max $|v_{b,r,i}|$ \\
+\midrule
+$0$ & $t = 1$ (vertex) & $4$ & $12$ & $4$ & $2\,172\,136$ \\
+$1$ & $t = 3$ ($T_3$) & $5$ & $64$ & $8$ & $4\,961\,646$ \\
+$2$ & $t = 3$ ($C_3$) & $5$ & $64$ & $12$ & $3\,768\,234$ \\
+\midrule
+Total & & & $140$ & $24$ & $4\,961\,646$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Multiplying $\Psi(H)$ by $D S^2 = 88\,200\,000\,000\,000$ yields an exact integer expression
+\texttt{hostCertLHS H} bounded above by \texttt{certBoundNum} $= -30\,288\,041\,280 < 0$
+(ratio $-0.000343402 < 0$) across all $456$ unlabeled $7$-vertex tournaments, verified in Lean~4
+across $12$ pure-kernel shards (\texttt{Shard01}--\texttt{Shard12}) and bridged to arbitrary finite
+$n$-vertex tournaments via exact double counting over $n^{\underline{7}}$ injective $7$-tuples in
+\texttt{CanonBridge.lean} and \texttt{FiniteAvg.lean}. For $n \ge 10^{15}$, the finite-size $O(n^6)$
+diagonal and seed-overlap error is strictly dominated by the negative main term $-\Theta(n^7)$ by a
+factor exceeding $19{,}000$, yielding a contradiction unless some $\Televen$-seed satisfies
+$20\varepsilon_B + 120\varepsilon_E + 200\,\mathrm{bal} \le 1/40$.
+\end{proof}
+
+\section{Pillar 3: Multilinear Corner-Maximum Cleaning and Absorption}
+
+Let $T$ be an extremal $n$-vertex tournament ($n \ge N_0$) violating
+$16806\,\mathrm{count}_{\Tsix}(T) \le n^6 + 24 N_0 n^5$ with minimum $\Tsix$-degree
+$16806\,\mathrm{deg}_{\Tsix}(T, v) > 6 n^5$ for every $v \in V(T)$, and let $P = (V_0,\dots,V_6,B)$
+be the stable partition from Theorem~\ref{thm:stability}. Thus $\varepsilon_B \le 1/800$,
+$\varepsilon_E \le 1/4800$, and $\mathrm{bal}(P) \le 1/8000 < (1/89)^2$.
+
+\begin{lemma}[Clean $5$-Subset Dichotomy, \texttt{VertexDeg.clean5\_T6\_dichotomy}]\label{lem:dichot}
+Let $S \subseteq V(T) \setminus (B \cup \{v\})$ be a clean $5$-subset (all crossing arcs inside $S$
+agree with $\Pseven$) such that $\{v\} \cup S$ induces $\Tsix$. Then either $S \subseteq V_r$ for some
+$r \in \{0,\dots,6\}$ (monochromatic $5$-$0$) or all $5$ vertices of $S$ lie in distinct parts
+(rainbow $1$-$1$-$1$-$1$-$1$).
+\end{lemma}
+
+\begin{proof}
+Deleting $v$ from $\{v\} \cup S \cong \Tsix$ gives $T[S] \cong \Televen$. Since $S$ is clean, every
+nonempty fiber $S \cap V_r$ is a homogeneous module of $T[S] \cong \Televen$. By primeness of $\Televen$,
+no fiber can have size $2, 3,$ or $4$, leaving only monochromatic ($5$-$0$) and rainbow ($1$-$1$-$1$-$1$-$1$).
+\end{proof}
+
+For a clean rainbow $5$-subset $S$ on $5$ distinct parts $A \subset \mathrm{Fin}\,7$, $\{v\} \cup S \cong \Tsix$
+holds if and only if $v$'s $5$-bit out-signature into $S$ matches $\Pseven(x, \cdot)$ for one of the two
+missing parts $x \notin A$ (\texttt{rainbow5\_T6\_iff}). For any $k \ne r$, since every vertex of $\Tsix$
+has out-degree in $\{2, 3\}$, clean $5$-$0$ subsets inside $V_k$ contribute at most
+$\frac{1}{12} d_k(v)^2 |V_k|^5$ copies (\texttt{clean50\_T6\_bound}). Moreover, for any $5$ distinct
+parts $S_5$ with $\sum_{i=0}^{6} (w_i - 1/7)^2 \le D^2$ ($D \le 1/80$), $5$-variable AM--GM and the
+Weierstrass product inequality give unified bounds
+\[
+  \frac{4}{5} \;\le\; 1 - \frac{63}{4} D \;\le\; 7^5 \prod_{k \in S_5} w_k
+  \;\le\; \left(1 + \frac{14}{5} D\right)^5 \;\le\; \frac{6}{5},
+  \qquad
+  \frac{1}{12}(7 w_{\max})^5 \;\le\; \frac{1}{6}.
+\]
+
+\subsection{Pass 1 and Corner-0 Cube Contraction}
+
+Let $p_k(v) := |N^+(v) \cap V_k| / |V_k| \in [0, 1]$, and define the multilinear rainbow polynomial
+\[
+  \mathrm{polyFull}(p) \;:=\; \sum_{x=0}^{6} \sum_{y \ne x} \prod_{k \notin \{x, y\}}
+  \mathrm{bit}(p_k, \Pseven(x, k)),
+  \qquad
+  \mathrm{bit}(t, \mathrm{true}) = t,\quad \mathrm{bit}(t, \mathrm{false}) = 1 - t.
+\]
+Under the $42$-element symmetry group $G = \mathrm{Aut}(\Pseven) \times \{\mathrm{id}, \mathrm{negFlip}\}$,
+all $114$ non-$\Pseven$ half-cubes in $\{0,1\}^7$ map into $5$ representatives ($0, 1, 3, 7, 13$). Because
+$\mathrm{polyFull}$ is multilinear, its maximum over each half-cube is attained at the $128$ corners and
+verified in exact integer arithmetic to be $\le 7/2$ (\texttt{Boxes.lean}). For any vertex outside the $7$
+$\Pseven$-corner half-cubes, this forces
+\[
+  \frac{7^5\,\mathrm{deg}_{\Tsix}(T, v)}{n^5}
+  \;\le\; \frac{6}{5}\cdot\frac{7}{2} + \frac{7}{120}\!\left(\frac{87}{80}\right)^5
+  + \frac{16807}{24}\varepsilon_B + \frac{16807}{12}\varepsilon_E
+  \;\le\; 5.456 \;<\; 6 \;<\; \frac{6 \cdot 16807}{16806},
+\]
+contradicting minimum degree. Hence every $v \in V(T)$ (including $v \in B$) lies in a unique $\Pseven$-corner
+half-cube $c(v) \in \mathrm{Fin}\,7$ with $d_k^P(v) \le 1/2$ for all $k \ne c(v)$.
+
+Comparing $T$ with the single-vertex reorientation $R = \mathrm{reorientVert}(T, P, v, c(v))$ (which aligns
+$v$'s arcs to $V_k$, $k \ne c(v)$, with $\Pseven(c(v), k)$ while preserving $V_{c(v)}$ and $B$) gives a
+convex-quadratic objective $\mathrm{cubeSlopeObj}(\tfrac{6}{5}, \tfrac{4}{5}, \tfrac{1}{6}, s)$ that is
+checked $\le 0$ at all $128$ corners on $[0, 1/2]^6$ with slope $s = 1$. This bounds
+$\sum_{k \ne c(v)} d_k^P(v) \le 6/5$ for every $v \in V(T)$.
+
+\subsection{Absorption into a Total Partition $A$ and 7-Step Contraction}
+
+Define the total partition $A$ by $c : V(T) \to \mathrm{Fin}\,7$ ($B_A = \emptyset$). Any vertex
+$v \in V_i$ that moves ($c(v) \ne i$) disagrees with $i$ on $3$ of the $5$ other parts of $\Pseven$,
+contributing at least $(3 - 6/5)(1/7 - 1/89) n > (4/17) n$ bad crossing arcs in $P$. Using the disjoint
+decomposition of $P$'s bad arcs into staying pairs and moved-vertex pairs yields the four Stage-A invariants:
+\[
+  \mathrm{bal}(A) \;\le\; \left(\frac{1}{80}\right)^2, \qquad
+  \varepsilon_E(A) \;\le\; \frac{1}{2000}, \qquad
+  d'_k(v) \;\le\; \frac{13}{25}, \qquad
+  d_{\max}(A) \;\le\; \frac{1}{5}.
+\]
+In Stage~A ($B_A = \emptyset$, $v \in V'_{c(v)}$), a pure-kernel $S_5$ compatibility check
+(\texttt{stageA\_k1\_multiset\_bound}) shows that for any single flipped crossing arc $(u, w)$, exactly
+$14$ of the $84$ ordered $3$-multisets can complete a $\Televen$ $5$-subset with no other bad crossing arc,
+of total weight $31/3$. Combining this with the $k \ge 2$ disjoint-pair + $2$-path bound and five
+$128$-corner cube-slope boxes ($[0, \tfrac{13}{25}]$, $[0, \tfrac{9}{20}]$, $[0, \tfrac{1}{3}]$,
+$[0, \tfrac{1}{4}]$, $[0, \tfrac{3}{20}]$ with slopes $\tfrac{19}{20}, \tfrac{23}{20}, \tfrac{8}{5}, 2, \tfrac{27}{10}$)
+drives $d_{\max}$ in $7$ explicit steps from $1/5$ down to $0.016046 < 1/60$.
+
+\section{Pillar 4: Simultaneous-Flip Closure and Strong Induction}
+
+Let $C := \mathrm{cleanBlowupOf}(T, c)$ simultaneously flip all $E_{\mathrm{bad}} > 0$ bad crossing
+arcs of $T$ to match $\Pseven$, preserving all intra-part arcs. Partition the $6$-subsets $S$ of $V(T)$
+by the number $k = |E_{\mathrm{bad}}(S)|$ of bad crossing arcs inside $S$:
+\begin{itemize}
+  \item $k = 0$: $C[S] = T[S]$ identically.
+  \item $k = 1$ (rainbow): all $5$ rainbow $6$-subsets containing a single flipped arc fail to induce
+        $\Tsix$ (Lemma \texttt{simFlip\_single\_bad\_arc\_rainbow\_all\_lost}), yielding a gain per bad arc of at
+        least $5 w_{\min}^4 n^4$ minus rainbow overlap
+        $\le \bigl(\frac{3}{2} w_{\max}^2 \varepsilon_E + 8 w_{\max}^3 d_{\max}\bigr) n^4$.
+  \item $k = 1$ (non-rainbow): \emph{zero} non-rainbow $6$-subsets with a single bad crossing arc induce
+        $\Tsix$ (Lemma \texttt{simFlip\_single\_bad\_arc\_nonrainbow\_zero}), proved directly from $\Televen$-primeness
+        and the out-degree bounds $\{2, 3\}$ of $\Tsix$.
+  \item $k \ge 2$: every $6$-vertex graph with $\ge 2$ edges contains two disjoint edges, a $3$-star
+        $K_{1,3}$, an exact $P_3$, or an exact $K_3$ (\texttt{graph\_ge2\_edges\_dichotomy}). Pure-kernel
+        $S_6$ backtracking certifies max $3$-multiset weights $\le 2$ for $P_3$ and $\le 4$ for $K_3$,
+        bounding total $k \ge 2$ loss per bad arc by
+        $\bigl(\frac{1}{8}\varepsilon_E + \frac{1}{6} d_{\max}^2 + 8 w_{\max}^3 d_{\max}\bigr) n^4$.
+\end{itemize}
+At $D_A \le 1/80$, $\varepsilon_E(A) \le 1/2000$, and $d_{\max} \le 1/60$, the total loss density
+$0.000609$ is strictly less than the net gain density $0.000926$ (a $34.2\%$ margin), contradicting
+extremality of $T$ unless $E_{\mathrm{bad}} = 0$. Therefore every minimal counterexample $T$ on
+$n \ge N_0$ vertices is a clean $\Pseven$ blow-up with all $7$ parts strictly smaller than $n$, and
+Proposition~\ref{prop:simplex} closes the strong induction on $n$, proving Theorem~\ref{thm:main}.
+
+\section{Formal Verification in Lean 4.36.0 and Reproducibility}
+
+The entire proof is formalized in Lean~4.36.0 (with Mathlib v4.36.0 pinned in
+\texttt{lean/lake-manifest.json}) across $25$ modular files in \texttt{lean/Paley7T6Inducibility/}.
+All computational checks use pure kernel reduction (\texttt{decide +kernel}), with zero \texttt{sorry},
+zero \texttt{admit}, zero \texttt{native\_decide}, and zero custom \texttt{axiom}. Running
+\texttt{lake env lean CheckAxioms.lean} audits all $7$ main theorems and confirms that every theorem
+depends strictly on subsets of the three standard axioms
+\texttt{[propext, Classical.choice, Quot.sound]}.
+
+In addition, an independent zero-float Python standard-library verifier
+(\texttt{verifier/verify\_cert.py}) checks the SHA-256 integrity of the certificate file
+\texttt{certs/t6\_p7\_stability\_cert.json}, exact Lean-to-JSON integer equality against
+\texttt{FlagCert/Params.lean}, all $456$ hosts, the $9$-step Muirhead identity, all $11$ corner boxes,
+and the Stage-A and Stage-B closure bounds.
+
+\section*{Acknowledgments}
+
+The author thanks Google Gemini Neon for research, algorithmic, and formal-verification assistance
+throughout the development of this proof and its Lean~4.36.0 formalization.
+
+\begin{thebibliography}{9}
+
+\bibitem{Bes26}
+I.~Besevic,
+\emph{The inducibility of the $5$-vertex Paley subtournament $T_{11}$ is $3/20$: a machine-checked proof via quantitative flag-algebra stability},
+preprint, \texttt{hexagon:2612.00910v1}, 2026.
+
+\bibitem{BGLLPS26}
+L.~Bodnar, J.~Gao, M.~Leon, H.~Liu, O.~Pikhurko, and Z.~Sun,
+\emph{Inducibility of $6$-vertex graphs},
+preprint, \texttt{arXiv:2606.00290}, 2026.
+
+\bibitem{BLPP26}
+E.~Burke, B.~Lidicky, F.~Pfender, and M.~Phillips,
+\emph{Inducibility of $5$-vertex tournaments},
+preprint, \texttt{arXiv:2602.18625}, 2026.
+
+\bibitem{CPS19}
+L.~N.~Coregliano, R.~F.~Parente, and C.~M.~Sato,
+\emph{On the maximum density of fixed strongly connected subtournaments},
+Electron.\ J.\ Combin.\ \textbf{26}(1) (2019), Paper~P1.44.
+
+\bibitem{PG75}
+N.~Pippenger and M.~C.~Golumbic,
+\emph{The inducibility of graphs},
+J.\ Combin.\ Theory Ser.\ B \textbf{19} (1975), 189--203.
+
+\end{thebibliography}
+
+\end{document}

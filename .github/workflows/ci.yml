@@ -1,0 +1,374 @@
+name: Paley-7 T_6(P_7) Tournament Inducibility (I(T_6(P_7)) = 120/2801) Formal & Exact Verification CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean4-core:
+    name: Lean 4.36.0 Core Theory
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Lean core build
+        id: cache-core
+        uses: actions/cache@v4
+        with:
+          path: lean/.lake/build
+          key: lean-core-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/Paley7T6Inducibility/Defs.lean', 'lean/Paley7T6Inducibility/SimplexIneq.lean', 'lean/Paley7T6Inducibility/LowerBound.lean', 'lean/Paley7T6Inducibility/Classify7.lean', 'lean/Paley7T6Inducibility/FlagCert/Params.lean', 'lean/Paley7T6Inducibility/Bernstein/Engine.lean', 'lean/Paley7T6Inducibility/Bernstein/Boxes.lean') }}
+      - name: Install elan
+        if: steps.cache-core.outputs.cache-hit != 'true'
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache and build core modules
+        if: steps.cache-core.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: |
+          lake exe cache get
+          lake build \
+            Paley7T6Inducibility.Defs \
+            Paley7T6Inducibility.SimplexIneq \
+            Paley7T6Inducibility.LowerBound \
+            Paley7T6Inducibility.Classify7 \
+            Paley7T6Inducibility.FlagCert.Params \
+            Paley7T6Inducibility.Bernstein.Engine \
+            Paley7T6Inducibility.Bernstein.Boxes
+      - name: Upload core build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-build-core
+          path: lean/.lake/build
+          include-hidden-files: true
+          retention-days: 1
+
+  lean4-shards:
+    name: Lean 4.36.0 Shard (${{ matrix.shard }})
+    needs: lean4-core
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: flag-01
+            targets: Paley7T6Inducibility.FlagCert.Shard01
+            file: lean/Paley7T6Inducibility/FlagCert/Shard01.lean
+          - shard: flag-02
+            targets: Paley7T6Inducibility.FlagCert.Shard02
+            file: lean/Paley7T6Inducibility/FlagCert/Shard02.lean
+          - shard: flag-03
+            targets: Paley7T6Inducibility.FlagCert.Shard03
+            file: lean/Paley7T6Inducibility/FlagCert/Shard03.lean
+          - shard: flag-04
+            targets: Paley7T6Inducibility.FlagCert.Shard04
+            file: lean/Paley7T6Inducibility/FlagCert/Shard04.lean
+          - shard: flag-05
+            targets: Paley7T6Inducibility.FlagCert.Shard05
+            file: lean/Paley7T6Inducibility/FlagCert/Shard05.lean
+          - shard: flag-06
+            targets: Paley7T6Inducibility.FlagCert.Shard06
+            file: lean/Paley7T6Inducibility/FlagCert/Shard06.lean
+          - shard: flag-07
+            targets: Paley7T6Inducibility.FlagCert.Shard07
+            file: lean/Paley7T6Inducibility/FlagCert/Shard07.lean
+          - shard: flag-08
+            targets: Paley7T6Inducibility.FlagCert.Shard08
+            file: lean/Paley7T6Inducibility/FlagCert/Shard08.lean
+          - shard: flag-09
+            targets: Paley7T6Inducibility.FlagCert.Shard09
+            file: lean/Paley7T6Inducibility/FlagCert/Shard09.lean
+          - shard: flag-10
+            targets: Paley7T6Inducibility.FlagCert.Shard10
+            file: lean/Paley7T6Inducibility/FlagCert/Shard10.lean
+          - shard: flag-11
+            targets: Paley7T6Inducibility.FlagCert.Shard11
+            file: lean/Paley7T6Inducibility/FlagCert/Shard11.lean
+          - shard: flag-12
+            targets: Paley7T6Inducibility.FlagCert.Shard12
+            file: lean/Paley7T6Inducibility/FlagCert/Shard12.lean
+          - shard: vertex-deg
+            targets: Paley7T6Inducibility.Bernstein.VertexDeg
+            file: lean/Paley7T6Inducibility/Bernstein/VertexDeg.lean
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Lean shard build
+        id: cache-shard
+        uses: actions/cache@v4
+        with:
+          path: /tmp/shard-build
+          key: lean-shard-v1-${{ matrix.shard }}-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/Paley7T6Inducibility/Defs.lean', 'lean/Paley7T6Inducibility/SimplexIneq.lean', 'lean/Paley7T6Inducibility/LowerBound.lean', 'lean/Paley7T6Inducibility/Classify7.lean', 'lean/Paley7T6Inducibility/FlagCert/Params.lean', 'lean/Paley7T6Inducibility/Bernstein/Engine.lean', 'lean/Paley7T6Inducibility/Bernstein/Boxes.lean', matrix.file) }}
+      - name: Install elan
+        if: steps.cache-shard.outputs.cache-hit != 'true'
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache
+        if: steps.cache-shard.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: lake exe cache get
+      - name: Download core build artifacts
+        if: steps.cache-shard.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-build-core
+          path: lean/.lake/build
+      - name: Build shard targets and stage delta
+        if: steps.cache-shard.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: |
+          python3 -c '
+          import os, json
+          base = ".lake/build"
+          before = set()
+          for r, _, fs in os.walk(base):
+              for f in fs:
+                  before.add(os.path.relpath(os.path.join(r, f), base))
+          open("/tmp/before.json", "w").write(json.dumps(sorted(before)))
+          '
+          for t in ${{ matrix.targets }}; do
+            lake build "$t"
+          done
+          python3 -c '
+          import os, json, shutil
+          base = ".lake/build"
+          out = "/tmp/shard-build"
+          os.makedirs(out, exist_ok=True)
+          before = set(json.load(open("/tmp/before.json")))
+          copied = 0
+          for r, _, fs in os.walk(base):
+              for f in fs:
+                  rel = os.path.relpath(os.path.join(r, f), base)
+                  if rel not in before:
+                      dst = os.path.join(out, rel)
+                      os.makedirs(os.path.dirname(dst), exist_ok=True)
+                      shutil.copy2(os.path.join(r, f), dst)
+                      copied += 1
+          print(f"Staged {copied} shard build files")
+          '
+      - name: Upload shard build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-build-${{ matrix.shard }}
+          path: /tmp/shard-build
+          include-hidden-files: true
+          retention-days: 1
+
+  lean4-flag-avg:
+    name: Lean 4.36.0 Flag-Algebra Finite Averaging
+    needs: [lean4-core, lean4-shards]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Lean flag-avg build
+        id: cache-flag-avg
+        uses: actions/cache@v4
+        with:
+          path: /tmp/shard-build
+          key: lean-flag-avg-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/Paley7T6Inducibility/Defs.lean', 'lean/Paley7T6Inducibility/SimplexIneq.lean', 'lean/Paley7T6Inducibility/LowerBound.lean', 'lean/Paley7T6Inducibility/Classify7.lean', 'lean/Paley7T6Inducibility/FlagCert/*.lean') }}
+      - name: Install elan
+        if: steps.cache-flag-avg.outputs.cache-hit != 'true'
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache
+        if: steps.cache-flag-avg.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: lake exe cache get
+      - name: Download core and shard build artifacts
+        if: steps.cache-flag-avg.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lean-build-*
+          path: lean/.lake/build
+          merge-multiple: true
+      - name: Build CanonBridge and FiniteAvg
+        if: steps.cache-flag-avg.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: |
+          python3 -c '
+          import os, json
+          base = ".lake/build"
+          before = set()
+          for r, _, fs in os.walk(base):
+              for f in fs:
+                  before.add(os.path.relpath(os.path.join(r, f), base))
+          open("/tmp/before.json", "w").write(json.dumps(sorted(before)))
+          '
+          lake build \
+            Paley7T6Inducibility.FlagCert.CanonBridge \
+            Paley7T6Inducibility.FlagCert.FiniteAvg
+          python3 -c '
+          import os, json, shutil
+          base = ".lake/build"
+          out = "/tmp/shard-build"
+          os.makedirs(out, exist_ok=True)
+          before = set(json.load(open("/tmp/before.json")))
+          copied = 0
+          for r, _, fs in os.walk(base):
+              for f in fs:
+                  rel = os.path.relpath(os.path.join(r, f), base)
+                  if rel not in before:
+                      dst = os.path.join(out, rel)
+                      os.makedirs(os.path.dirname(dst), exist_ok=True)
+                      shutil.copy2(os.path.join(r, f), dst)
+                      copied += 1
+          print(f"Staged {copied} flag-avg build files")
+          '
+      - name: Upload flag-avg artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-build-flag-avg
+          path: /tmp/shard-build
+          include-hidden-files: true
+          retention-days: 1
+
+  lean4-simflip:
+    name: Lean 4.36.0 Simultaneous-Flip Closure
+    needs: [lean4-core, lean4-shards]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Lean simflip build
+        id: cache-simflip
+        uses: actions/cache@v4
+        with:
+          path: /tmp/shard-build
+          key: lean-simflip-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/Paley7T6Inducibility/Defs.lean', 'lean/Paley7T6Inducibility/LowerBound.lean', 'lean/Paley7T6Inducibility/Bernstein/*.lean') }}
+      - name: Install elan
+        if: steps.cache-simflip.outputs.cache-hit != 'true'
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache
+        if: steps.cache-simflip.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: lake exe cache get
+      - name: Download core and shard build artifacts
+        if: steps.cache-simflip.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lean-build-*
+          path: lean/.lake/build
+          merge-multiple: true
+      - name: Build SimFlip
+        if: steps.cache-simflip.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: |
+          python3 -c '
+          import os, json
+          base = ".lake/build"
+          before = set()
+          for r, _, fs in os.walk(base):
+              for f in fs:
+                  before.add(os.path.relpath(os.path.join(r, f), base))
+          open("/tmp/before.json", "w").write(json.dumps(sorted(before)))
+          '
+          lake build Paley7T6Inducibility.Bernstein.SimFlip
+          python3 -c '
+          import os, json, shutil
+          base = ".lake/build"
+          out = "/tmp/shard-build"
+          os.makedirs(out, exist_ok=True)
+          before = set(json.load(open("/tmp/before.json")))
+          copied = 0
+          for r, _, fs in os.walk(base):
+              for f in fs:
+                  rel = os.path.relpath(os.path.join(r, f), base)
+                  if rel not in before:
+                      dst = os.path.join(out, rel)
+                      os.makedirs(os.path.dirname(dst), exist_ok=True)
+                      shutil.copy2(os.path.join(r, f), dst)
+                      copied += 1
+          print(f"Staged {copied} simflip build files")
+          '
+      - name: Upload simflip artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-build-simflip
+          path: /tmp/shard-build
+          include-hidden-files: true
+          retention-days: 1
+
+  lean4:
+    name: Lean 4.36.0 Final Build & Strict Axiom Audit
+    needs: [lean4-core, lean4-shards, lean4-flag-avg, lean4-simflip]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache
+        working-directory: lean
+        run: lake exe cache get
+      - name: Download all prior build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lean-build-*
+          path: lean/.lake/build
+          merge-multiple: true
+      - name: Final build and axiom dump
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean CheckAxioms.lean | tee axioms.log
+      - name: Verify standard axioms only
+        working-directory: lean
+        run: |
+          python3 -c '
+          import re
+          text = open("axioms.log").read()
+          matches = re.findall(r"'\''[^'\'']+'\'' depends on axioms: \[([^\]]+)\]", text, flags=re.S)
+          assert len(matches) == 7, f"Expected 7 audited theorems, got {len(matches)}"
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for m in matches:
+              axioms = {a.strip() for a in m.split(",") if a.strip()}
+              assert axioms <= allowed, f"Disallowed axiom in: {m}"
+          print(f"All {len(matches)} theorems use only standard axioms: {sorted(allowed)}")
+          '
+      - name: Audit forbidden keywords
+        working-directory: lean
+        run: |
+          if grep -rnE "\b(sorry|admit|native_decide|axiom|unsafe|partial|implemented_by|extern)\b" Paley7T6Inducibility Paley7T6Inducibility.lean; then
+            echo "Forbidden keyword detected!"
+            exit 1
+          fi
+          echo "Audit passed: zero forbidden keywords."
+
+  python-exact:
+    name: Independent Stdlib-Only Exact Rational Verifier & SHA-256 Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify SHA-256 checksums and exact certificate
+        run: |
+          sha256sum -c certs/SHA256SUMS
+          python3 verifier/verify_cert.py
+
+  latex-paper:
+    name: Pure 7-bit ASCII Check & Tectonic PDF Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify pure 7-bit ASCII LaTeX
+        run: |
+          python3 -c '
+          data = open("paper/main.tex", "rb").read()
+          assert all(b < 128 for b in data), "Non-ASCII byte found!"
+          print("Pure 7-bit ASCII verified.")
+          '
+      - uses: wtfjoke/setup-tectonic@v3
+      - name: Compile PDF
+        working-directory: paper
+        run: tectonic main.tex
+      - name: Upload compiled PDF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-pdf
+          path: paper/main.pdf
+          retention-days: 7

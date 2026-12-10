@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this formalization or certificate, please cite it as below."
+title: "Exact Inducibility of the 6-Vertex Paley Subtournament T_6(P_7) = 120/2801 in Pure-Kernel Lean 4"
+type: software
+authors:
+  - family-names: "Besevic"
+    given-names: "Ivan"
+    orcid: "https://orcid.org/0009-0004-4124-1465"
+    affiliation: "Independent Researcher"
+license: MIT
+repository-code: "https://github.com/ivan-fr/paley7-t6-tournament-inducibility"
+date-released: "2026-12-10"
+keywords:
+  - combinatorics
+  - tournaments
+  - inducibility
+  - flag algebras
+  - Paley tournament
+  - Lean 4
+  - formal verification
