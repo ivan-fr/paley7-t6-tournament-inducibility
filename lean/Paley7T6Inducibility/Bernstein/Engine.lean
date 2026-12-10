@@ -123,7 +123,7 @@ theorem convexQuad7_le_of_corners (F : (Fin 7 → ℝ) → ℝ) (lo hi : Fin 7 �
       rcases hfixed j (by omega) with hlo | hhi
       · by_cases heq : p j = hi j
         · simp [heq]
-        · simp [heq, hlo]
+        · simp [hlo]
       · simp [hhi]
     rw [hpeq]
     exact hcorn ⟨mv, hmv_lt⟩
@@ -145,7 +145,7 @@ theorem convexQuad7_le_of_corners (F : (Fin 7 → ℝ) → ℝ) (lo hi : Fin 7 �
             omega)
       · intro j
         by_cases hjj : j = j0
-        · subst hjj; simp; exact le_trans (hbox j).1 (hbox j).2
+        · subst hjj; simp; exact le_trans (hbox j0).1 (hbox j0).2
         · rw [Function.update_of_ne hjj]; exact hbox j
     · rw [← hquad (hi j0)]
       refine ih (by omega) (Function.update p j0 (hi j0)) ?_ ?_
@@ -158,7 +158,7 @@ theorem convexQuad7_le_of_corners (F : (Fin 7 → ℝ) → ℝ) (lo hi : Fin 7 �
             omega)
       · intro j
         by_cases hjj : j = j0
-        · subst hjj; simp; exact le_trans (hbox j).1 (hbox j).2
+        · subst hjj; simp; exact le_trans (hbox j0).1 (hbox j0).2
         · rw [Function.update_of_ne hjj]; exact hbox j
 
 /-! ### 2. Affine / Convex-Quadratic Structure of `polyFull`, `polyX0`, and `cubeSlopeObj` -/
@@ -218,8 +218,13 @@ private lemma corner0ToP_update (q : Fin 7 → ℝ) (j : Fin 7) (t : ℝ) :
         (if j = 0 then t else if P7.adj 0 j then 1 - t else t) := by
   funext k
   by_cases hk : k = j
-  · subst hk; simp [corner0ToP]
-  · simp [corner0ToP, Function.update_of_ne hk]
+  · subst hk
+    simp only [corner0ToP, Function.update_self]
+    by_cases h0 : k = 0 <;> simp [h0]
+  · simp only [corner0ToP, Function.update_of_ne hk]
+    by_cases h0 : k = 0
+    · subst h0; simp [Function.update_of_ne hk]
+    · simp [h0]
 
 lemma cubeSlopeObj_convexQuad (c_ub c_lb c50 slope : ℝ) (hc50 : 0 ≤ c50)
     (q : Fin 7 → ℝ) (j : Fin 7) :
@@ -302,8 +307,8 @@ def polyX0Int (K : Int) (nums : Fin 7 → Int) : Int :=
 
 private lemma list_finRange_sum_eq {α : Type*} [AddCommMonoid α] (f : Fin 7 → α) :
     ((List.finRange 7).map f).sum = ∑ x : Fin 7, f x := by
-  rw [← List.sum_toFinset _ (List.nodup_finRange 7)]
-  congr 1; ext x; simp
+  have h : (List.finRange 7).toFinset = Finset.univ := by ext x; simp
+  rw [← List.sum_toFinset _ (List.nodup_finRange 7), h]
 
 private lemma list_finRange_erase_sum_eq {α : Type*} [AddCommMonoid α] (x : Fin 7) (f : Fin 7 → α) :
     (((List.finRange 7).filter (fun y => y != x)).map f).sum = ∑ y ∈ Finset.univ.erase x, f y := by
@@ -336,7 +341,7 @@ lemma polyFullInt_cast {K : Int} (hK : (K : ℝ) ≠ 0) (nums : Fin 7 → Int) :
   have hcard : ((Finset.univ.erase x).erase y).card = 5 := card_erase2_fin7 hxy
   have hfac : ∀ k : Fin 7, (bitFacInt K (nums k) (P7.adj x k) : ℝ) =
       (K : ℝ) * bitFacR (fun j => (nums j : ℝ) / (K : ℝ)) k (P7.adj x k) := fun k => by
-    cases P7.adj x k <;> simp [bitFacInt, bitFacR] <;> field_simp [hK] <;> ring
+    cases P7.adj x k <;> simp [bitFacInt, bitFacR] <;> field_simp [hK]
   simp_rw [hfac, Finset.prod_mul_distrib, Finset.prod_const, hcard]
 
 lemma polyX0Int_cast {K : Int} (hK : (K : ℝ) ≠ 0) (nums : Fin 7 → Int) :
@@ -351,7 +356,7 @@ lemma polyX0Int_cast {K : Int} (hK : (K : ℝ) ≠ 0) (nums : Fin 7 → Int) :
   have hcard : ((Finset.univ.erase (0 : Fin 7)).erase y).card = 5 := card_erase2_fin7 hxy
   have hfac : ∀ k : Fin 7, (bitFacInt K (nums k) (P7.adj 0 k) : ℝ) =
       (K : ℝ) * bitFacR (fun j => (nums j : ℝ) / (K : ℝ)) k (P7.adj 0 k) := fun k => by
-    cases P7.adj 0 k <;> simp [bitFacInt, bitFacR] <;> field_simp [hK] <;> ring
+    cases P7.adj 0 k <;> simp [bitFacInt, bitFacR] <;> field_simp [hK]
   simp_rw [hfac, Finset.prod_mul_distrib, Finset.prod_const, hcard]
 
 /-- Pure-kernel Pass-1 checker: verifies `polyFull p ≤ Mnum / Mden` on `∏ [A_j/K, B_j/K]`
@@ -456,7 +461,7 @@ theorem cubeSlopeBox_sound {K hiNum sNum sDen : Int} (hK : 0 < K) (hsDen : 0 < s
     funext k; dsimp [corner0ToP, pI]
     split_ifs
     · rfl
-    · push_cast; field_simp [ne_of_gt hKR]; ring
+    · push_cast; field_simp [ne_of_gt hKR]
     · rfl
   rw [hqR]
   unfold cubeSlopeObj
@@ -470,7 +475,7 @@ theorem cubeSlopeBox_sound {K hiNum sNum sDen : Int} (hK : 0 < K) (hsDen : 0 < s
     push_cast
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
-    field_simp [ne_of_gt hKR]; ring
+    field_simp [ne_of_gt hKR]
   have hs1_cast :
       ((((List.finRange 7).filter (fun k => k != 0)).map fun k => qI k).sum : ℝ) =
       (K : ℝ) * ∑ k ∈ Finset.univ.erase (0 : Fin 7), ((qI k : ℝ) / (K : ℝ)) := by
@@ -478,7 +483,7 @@ theorem cubeSlopeBox_sound {K hiNum sNum sDen : Int} (hK : 0 < K) (hsDen : 0 < s
     push_cast
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
-    field_simp [ne_of_gt hKR]; ring
+    field_simp [ne_of_gt hKR]
   have hdecR :
       36 * (sDen : ℝ) * ((polyFullInt K pI : ℝ) - (polyX0Int K pI : ℝ)) -
       24 * (sDen : ℝ) * (6 * (K : ℝ) ^ 5 - (polyX0Int K pI : ℝ)) +
